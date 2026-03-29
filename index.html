@@ -1,0 +1,3196 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>KCP Admin Console</title>
+    <script>window.tailwind={};window.tailwind.config={darkMode:"class"};(function(){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark'})();</script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
+        
+        :root {
+            --primary: #3b82f6;
+            --primary-glow: rgba(59, 130, 246, 0.5);
+            --bg-dark: #0a0e1a;
+            --bg-card: rgba(30, 41, 59, 0.5);
+            --border-white: rgba(255, 255, 255, 0.08);
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-main);
+            background-image: 
+                radial-gradient(circle at 0% 0%, rgba(37, 99, 235, 0.1) 0%, transparent 35%),
+                radial-gradient(circle at 100% 100%, rgba(59, 130, 246, 0.08) 0%, transparent 40%);
+        }
+
+        .sidebar-active {
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.1) 0%, transparent 100%);
+            border-left: 3px solid var(--primary);
+            color: #60a5fa;
+            font-weight: 800;
+        }
+
+        .glass {
+            background: rgba(30, 41, 59, 0.45);
+            border: 1px solid var(--border-white);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 24px -1px rgba(0, 0, 0, 0.2);
+        }
+
+        .glass-card {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.7));
+            border: 1px solid var(--border-white);
+            border-radius: 1.25rem;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(59, 130, 246, 0.4);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.4);
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.7), rgba(15, 23, 42, 0.8));
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.5), rgba(15, 23, 42, 0.6));
+            border: 1px solid var(--border-white);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        .stat-card:hover { border-color: rgba(59, 130, 246, 0.3); transform: scale(1.02); }
+
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .badge-admin { background: rgba(59, 130, 246, 0.12); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.2); }
+        .badge-member { background: rgba(34, 197, 94, 0.12); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.2); }
+        .badge-stocktaker { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.2); }
+        .badge-stocktracker { background: rgba(168, 85, 247, 0.12); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.2); }
+        .badge-owner { background: rgba(244, 63, 94, 0.12); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.2); }
+
+        .tab-view { display: none !important; opacity: 0; transform: translateY(10px); transition: all 0.4s ease; }
+        .tab-view.active { display: block !important; opacity: 1; transform: translateY(0); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .tbl-row { transition: all 0.2s ease; }
+        .tbl-row:hover { background: rgba(255, 255, 255, 0.04); }
+
+        input, select {
+            background: rgba(15, 23, 42, 0.6) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.75rem;
+            padding: 0.65rem 1rem;
+            color: #fff !important;
+            font-weight: 600;
+            outline: none;
+            transition: all 0.2s;
+        }
+        input:focus, select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+            background: rgba(15, 23, 42, 0.8) !important;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2563eb, #3b82f6);
+            color: #fff;
+            padding: 0.65rem 1.5rem;
+            border-radius: 0.85rem;
+            font-weight: 800;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #1d4ed8, #2563eb);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+        }
+        .btn-primary:active { transform: translateY(0); }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: #f87171;
+            padding: 0.5rem 1rem;
+            border-radius: 0.75rem;
+            font-weight: 700;
+            font-size: 10px;
+            text-transform: uppercase;
+            border: 1px solid rgba(239, 68, 68, 0.15);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-danger:hover { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.3); }
+
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.03);
+            color: rgba(255, 255, 255, 0.6);
+            padding: 0.5rem 1rem;
+            border-radius: 0.75rem;
+            font-weight: 700;
+            font-size: 10px;
+            text-transform: uppercase;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-ghost:hover { background: rgba(255, 255, 255, 0.08); color: #fff; border-color: rgba(255, 255, 255, 0.15); }
+
+        .hidden { display: none !important; }
+
+        /* Login Screen Specifics */
+        #login-view {
+            background: radial-gradient(circle at 0% 0%, #1e293b 0%, #0f172a 100%);
+            overflow: hidden;
+        }
+        #login-view::before {
+            content: '';
+            position: absolute;
+            width: 150%;
+            height: 150%;
+            background: radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.05) 0%, transparent 50%);
+            top: -25%;
+            left: -25%;
+            animation: rotateBg 20s linear infinite;
+        }
+        @keyframes rotateBg { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* Boot Loader */
+        #boot-loader {
+            position: fixed;
+            inset: 0;
+            background: #0a0e1a;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease, visibility 0.5s;
+        }
+        #boot-loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        
+        .boot-logo {
+            width: 80px;
+            height: 80px;
+            background: #2563eb;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            color: white;
+            box-shadow: 0 0 40px rgba(37, 99, 235, 0.3);
+            animation: bootPulse 2s infinite ease-in-out;
+        }
+        @keyframes bootPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        .info-icon {
+            color: var(--text-muted);
+            font-size: 11px;
+            cursor: help;
+            transition: color 0.2s;
+            margin-left: 0.5rem;
+        }
+        .info-icon:hover { color: var(--primary); }
+
+        /* Sync Loader Overlay */
+        #sync-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 14, 26, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 1.5rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        #sync-overlay.visible { opacity: 1; pointer-events: auto; }
+
+        .loader-bar-container {
+            width: 240px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+        .loader-bar-fill {
+            position: absolute;
+            height: 100%;
+            width: 30%;
+            background: var(--primary);
+            border-radius: 10px;
+            animation: loaderMove 1.5s infinite ease-in-out;
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+        @keyframes loaderMove {
+            0% { left: -30%; width: 30%; }
+            50% { width: 40%; }
+            100% { left: 100%; width: 30%; }
+        }
+    </style>
+</head>
+<body class="h-[100dvh] w-full flex overflow-hidden">
+
+<!-- BOOT LOADER -->
+<div id="boot-loader">
+    <div class="flex flex-col items-center gap-6">
+        <div class="boot-logo">⚙</div>
+        <div class="text-center space-y-1">
+            <h2 class="text-xs font-black uppercase tracking-[0.3em] text-white">System Booting</h2>
+            <p class="text-[8px] text-slate-500 font-bold uppercase tracking-widest">Kitchen Cost Pro Administration</p>
+        </div>
+    </div>
+</div>
+
+<!-- LOGIN -->
+<div id="login-view" class="fixed inset-0 z-[100] flex items-center justify-center p-6">
+    <div class="w-full max-w-[440px] relative z-10">
+        <div class="text-center mb-10 space-y-4 animate-fade-in">
+            <div class="inline-flex w-16 h-16 bg-blue-600 rounded-[1.25rem] items-center justify-center text-white shadow-[0_20px_40px_rgba(37,99,235,0.3)] text-2xl font-black transform hover:rotate-12 transition-transform duration-500">⚙</div>
+            <div>
+                <h1 class="text-3xl font-black uppercase tracking-tight text-white mb-1">Admin <span class="text-blue-500">Console</span></h1>
+                <p class="text-slate-400 font-bold uppercase tracking-[0.2em] text-[10px] opacity-80">Kitchen Cost Pro • System Core</p>
+            </div>
+        </div>
+        
+        <div class="glass p-10 space-y-6 relative overflow-hidden backdrop-blur-3xl">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-blue-500/50 to-transparent"></div>
+            
+            <div class="space-y-4">
+                <div class="space-y-1.5">
+                    <label class="flex items-center text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+                        Email Address
+                    </label>
+                    <input type="email" id="admin-email" placeholder="admin@company.com" class="w-full" onkeydown="if(event.key==='Enter')adminLogin()">
+                </div>
+                
+                <div class="space-y-1.5">
+                    <label class="flex items-center justify-between text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+                        Access Password
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="admin-pass" placeholder="••••••••" class="w-full pr-12" onkeydown="if(event.key==='Enter')adminLogin()">
+                        <button onclick="toggleLoginPassword()" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors">
+                            <i id="pwd-icon" class="fa-solid fa-eye text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="adminLogin()" id="admin-login-btn" class="btn-primary w-full py-4.5 flex items-center justify-center gap-3 group">
+                <span id="admin-login-text" class="text-[12px]">Initialize Session</span> 
+                <i class="fa-solid fa-arrow-right-long opacity-50 group-hover:translate-x-1 transition-transform"></i>
+            </button>
+            
+            <p id="admin-error" class="text-red-400 font-black uppercase text-[10px] tracking-widest text-center hidden py-2 bg-red-400/10 rounded-lg animate-pulse"></p>
+        </div>
+        
+        <div class="mt-8 text-center">
+            <p class="text-[10px] text-slate-500 font-medium uppercase tracking-widest">Authorized Access Only</p>
+        </div>
+    </div>
+</div>
+
+<!-- SYNC OVERLAY -->
+<div id="sync-overlay">
+    <div class="flex flex-col items-center gap-6">
+        <div class="w-20 h-20 bg-blue-600/10 rounded-3xl flex items-center justify-center border border-blue-500/20 shadow-2xl animate-pulse">
+            <i class="fa-solid fa-arrows-rotate text-blue-500 text-3xl"></i>
+        </div>
+        <div class="text-center space-y-2">
+            <h3 id="sync-status" class="text-lg font-black uppercase tracking-widest text-white">Syncing System Data</h3>
+            <p id="sync-subtext" class="text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em]">Please wait while we stabilize connections...</p>
+        </div>
+        <div class="w-64 max-w-sm mt-4">
+            <div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden relative">
+                <div id="sync-progress-bar" class="absolute left-0 top-0 h-full bg-blue-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                <div id="sync-progress-pulse" class="loader-bar-fill"></div>
+            </div>
+            <p id="sync-progress-text" class="text-center text-[9px] text-slate-500 uppercase tracking-widest mt-3 hidden">0%</p>
+        </div>
+    </div>
+</div>
+
+<!-- SIDEBAR -->
+<aside id="sidebar" class="fixed lg:relative z-50 w-[240px] h-full bg-[#0d1117] border-r border-white/5 flex flex-col transition-transform lg:translate-x-0 -translate-x-full">
+    <div class="p-5 flex items-center gap-3 border-b border-white/5">
+        <div class="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center text-white font-black text-xs shadow-lg">⚙</div>
+        <div><h1 class="font-black text-sm text-white leading-none">Admin Console</h1><p class="text-[8px] text-slate-500 font-bold uppercase tracking-widest mt-1">KCP System</p></div>
+    </div>
+    <nav class="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold uppercase sidebar-active"><i class="fa-solid fa-gauge w-5"></i> Dashboard</button>
+        <button onclick="switchTab('users')" id="nav-users" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold uppercase text-slate-500 hover:bg-white/5"><i class="fa-solid fa-users w-5"></i> Users</button>
+        <button onclick="switchTab('workspaces')" id="nav-workspaces" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold uppercase text-slate-500 hover:bg-white/5"><i class="fa-solid fa-building w-5"></i> Workspaces</button>
+        <button onclick="switchTab('invitations')" id="nav-invitations" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold uppercase text-slate-500 hover:bg-white/5"><i class="fa-solid fa-envelope w-5"></i> Pending Invitations</button>
+        <button onclick="switchTab('admins')" id="nav-admins" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold uppercase text-slate-500 hover:bg-white/5"><i class="fa-solid fa-user-shield w-5"></i> Superusers</button>
+        <button onclick="switchTab('logs')" id="nav-logs" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold uppercase text-slate-500 hover:bg-white/5"><i class="fa-solid fa-file-shield w-5"></i> Audit Logs</button>
+        <button onclick="switchTab('tools')" id="nav-tools" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold uppercase text-slate-500 hover:bg-white/5"><i class="fa-solid fa-screwdriver-wrench w-5"></i> System Tools</button>
+        <!-- Maintenance Tasks Completed:
+    - [x] Admin Console Maintenance Tools
+    - [x] Refactor `loadAllData` into smaller domain fetching functions
+    - [x] Implement System Message broadcaster & receiver
+    - [x] Add Storage/DB Size Monitor to Dashboard
+    - [x] Add Copy ID buttons to User/Workspace tables
+    - [x] Add Online Status indicators relying on `.info/connected`
+        -->
+    </nav>
+    <div class="p-3 border-t border-white/5 space-y-2">
+        <div id="session-timer" class="flex items-center gap-2 px-3 py-1.5 text-[9px] font-bold text-slate-600 uppercase tracking-widest">
+            <i class="fa-solid fa-clock"></i>
+            <span id="session-time-text">Session: --:--</span>
+        </div>
+        <button onclick="adminSignOut()" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold text-red-400 hover:bg-red-500/10 uppercase"><i class="fa-solid fa-right-from-bracket w-5"></i> Sign Out</button>
+    </div>
+</aside>
+
+<!-- MAIN -->
+<main id="main-area" class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+    <header class="h-14 bg-[#0d1117]/80 backdrop-blur-xl border-b border-white/5 flex items-center justify-between px-6 sticky top-0 z-30">
+        <div class="flex items-center gap-3">
+            <button onclick="document.getElementById('sidebar').classList.toggle('-translate-x-full')" class="lg:hidden text-slate-400"><i class="fa-solid fa-bars"></i></button>
+            <h2 id="view-title" class="text-xs font-black uppercase tracking-widest text-slate-400">Dashboard</h2>
+        </div>
+        <div class="flex items-center gap-3">
+            <button onclick="loadAllData()" class="btn-ghost text-[9px] py-1.5"><i class="fa-solid fa-arrows-rotate mr-1"></i>Refresh</button>
+            <div id="superuser-badge" class="hidden px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/30 text-[8px] font-black text-amber-400 uppercase tracking-tighter">Superuser</div>
+            <span id="admin-email-display" class="text-[9px] font-bold text-slate-500 uppercase tracking-widest"></span>
+            <div class="w-8 h-8 bg-blue-600/20 rounded-full flex items-center justify-center"><i class="fa-solid fa-user-shield text-blue-400 text-xs"></i></div>
+        </div>
+    </header>
+    <div id="view-content" class="flex-1 overflow-y-auto p-6 space-y-6">
+
+        <!-- DASHBOARD -->
+        <div id="view-dashboard" class="tab-view active space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="dash-stats"></div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="glass p-6 space-y-4 lg:col-span-2">
+                    <h3 class="text-xs font-black uppercase tracking-widest text-slate-400">Activity Sparkline</h3>
+                    <div class="relative h-48 w-full"><canvas id="dashboard-chart"></canvas></div>
+                </div>
+                <div class="glass p-6 space-y-4 lg:col-span-1">
+                    <h3 class="text-xs font-black uppercase tracking-widest text-slate-400">Heavy Workspaces <span class="text-[8px] opacity-40 ml-2">by density</span></h3>
+                    <div id="dash-heavy-workspaces" class="space-y-4 pt-2"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- USERS -->
+        <div id="view-users" class="tab-view space-y-5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div class="flex items-center">
+                    <h3 class="text-sm font-black uppercase tracking-widest">All Users</h3>
+                    <i class="fa-solid fa-circle-info info-icon" onclick="showInfo('User Management', 'This view shows every unique email address discovered across all workspaces. You can manage their roles and specific workspace access here.')"></i>
+                </div>
+                <div class="flex items-center gap-3 w-full md:w-auto">
+                    <button onclick="exportUsersToExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-4 py-2 text-xs font-bold uppercase transition-all shadow-lg hover:shadow-emerald-500/20">
+                        <i class="fa-solid fa-file-excel mr-2"></i>Export
+                    </button>
+                    <button id="users-bulk-btn" onclick="showBulkUserActions()" class="bg-blue-500/20 text-blue-400 border border-blue-500/30 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-blue-500/30 transition-all opacity-50 cursor-not-allowed hidden md:block">Bulk Actions (<span>0</span>)</button>
+                    <input type="text" id="user-search" placeholder="Search by email..." class="w-full md:w-72 bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50" oninput="renderUsers()">
+                </div>
+            </div>
+            <div class="glass overflow-hidden">
+                <table class="w-full text-left">
+                    <thead><tr class="border-b border-white/5 text-[9px] font-black uppercase tracking-widest text-slate-500">
+                        <th class="px-5 py-4 w-12"><input type="checkbox" id="selectAllUsers" onchange="toggleAllUsers(this)" class="w-4 h-4 rounded border-white/20 bg-black/20 text-blue-500 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-blue-500"></th>
+                        <th class="px-5 py-4">Email</th><th class="px-5 py-4">Workspaces</th><th class="px-5 py-4">Role(s)</th><th class="px-5 py-4 text-right">Actions</th>
+                    </tr></thead>
+                    <tbody id="users-tbody"></tbody>
+                </table>
+            </div>
+            <div id="users-load-more" class="flex justify-center py-4 hidden">
+                <button onclick="fetchUsers(fbAuth.currentUser, isSuperUser(fbAuth.currentUser), true)" class="btn-ghost text-blue-400 font-bold text-[10px] uppercase tracking-widest hover:bg-blue-500/10 px-6 py-2 rounded-xl border border-blue-500/20">
+                    <i class="fa-solid fa-cloud-arrow-down mr-2"></i>Load More Users
+                </button>
+            </div>
+        </div>
+
+        <!-- WORKSPACES -->
+        <div id="view-workspaces" class="tab-view space-y-5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div class="flex items-center">
+                    <h3 class="text-sm font-black uppercase tracking-widest">All Workspaces</h3>
+                    <i class="fa-solid fa-circle-info info-icon" onclick="showInfo('Workspace Management', 'A directory of all sites registered in the system. Superusers can delete workspaces or modify their settings from this view.')"></i>
+                </div>
+                <div class="flex items-center gap-3 w-full md:w-auto">
+                    <button onclick="exportWorkspacesToExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-4 py-2 text-xs font-bold uppercase transition-all shadow-lg hover:shadow-emerald-500/20">
+                        <i class="fa-solid fa-file-excel mr-2"></i>Export
+                    </button>
+                    <input type="text" id="ws-search" placeholder="Search by ID or name..." class="w-full md:w-72" oninput="renderWorkspaces()">
+                </div>
+            </div>
+            <div id="ws-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            <div id="ws-load-more" class="flex justify-center py-4 hidden">
+                <button onclick="fetchWorkspaces(fbAuth.currentUser, isSuperUser(fbAuth.currentUser), true)" class="btn-ghost text-emerald-400 font-bold text-[10px] uppercase tracking-widest hover:bg-emerald-500/10 px-6 py-2 rounded-xl border border-emerald-500/20">
+                    <i class="fa-solid fa-cloud-arrow-down mr-2"></i>Load More Workspaces
+                </button>
+            </div>
+        </div>
+
+        <!-- ADMINS -->
+        <div id="view-admins" class="tab-view space-y-6">
+            <div class="bg-white/5 p-6 rounded-2xl border border-white/5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <h3 class="text-[11px] font-black uppercase tracking-widest text-amber-400"><i class="fa-solid fa-user-plus mr-2"></i>Create New Superuser</h3>
+                        <i class="fa-solid fa-circle-info info-icon" onclick="showInfo('Creating Superusers', 'Superusers have absolute root access to all data. Creating an account here will automatically link it to the core administration whitelist.')"></i>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <input type="text" id="new-admin-name" placeholder="First Name" class="w-full text-xs">
+                    <input type="text" id="new-admin-surname" placeholder="Surname" class="w-full text-xs">
+                    <input type="email" id="new-admin-email" placeholder="Admin Email" class="w-full text-xs">
+                    <input type="text" id="new-admin-pwd" placeholder="Initial Password" class="w-full text-xs font-mono">
+                    <button onclick="addAdmin()" class="btn-primary w-full text-[10px] font-black uppercase tracking-widest py-3">Create Admin</button>
+                </div>
+                <p class="text-[9px] text-slate-500 italic">This will create a permanent Firebase Authentication account and grant root access.</p>
+            </div>
+
+            <div class="flex items-center justify-between px-2">
+                 <div class="flex items-center">
+                    <h3 class="text-[11px] font-black uppercase tracking-widest text-slate-400">Current Superusers</h3>
+                    <i class="fa-solid fa-circle-info info-icon" onclick="showInfo('Superuser List', 'A complete list of users with root administrative access to the entire KCP system.')"></i>
+                 </div>
+                 <input type="text" id="admin-search" placeholder="Search superusers..." class="w-64 text-[10px] py-1.5 px-3" oninput="renderAdmins()">
+            </div>
+            <div class="glass overflow-hidden">
+                <table class="w-full text-left">
+                    <thead><tr class="border-b border-white/5 text-[9px] font-black uppercase tracking-widest text-slate-500">
+                        <th class="px-5 py-4">Name</th><th class="px-5 py-4">Email</th><th class="px-5 py-4">Status</th><th class="px-5 py-4 text-right">Actions</th>
+                    </tr></thead>
+                    <tbody id="admins-tbody"></tbody>
+                </table>
+            </div>
+            <p class="text-[10px] text-slate-500 italic px-2">Note: Superusers have complete access to all data and automated workspace discovery.</p>
+        </div>
+
+        <!-- PENDING INVITATIONS -->
+        <div id="view-invitations" class="tab-view space-y-6">
+            <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-4">
+                    <div class="w-10 h-10 bg-blue-500/10 rounded-xl flex items-center justify-center text-blue-400">
+                        <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                    </div>
+                    <input type="text" id="invitation-search" placeholder="Search by email or site name..." 
+                        class="w-full md:w-80 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500/50 transition-all" 
+                        oninput="renderInvitations()">
+                </div>
+            </div>
+            
+            <div class="glass-card p-6">
+                <div id="invitations-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+        </div>
+
+        <!-- AUDIT LOGS -->
+        <div id="view-logs" class="tab-view space-y-5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <h3 class="text-sm font-black uppercase tracking-widest">Audit Trail</h3>
+                    <button onclick="fetchAuditLogs()" class="btn-ghost text-[10px]"><i class="fa-solid fa-sync mr-2"></i>Refresh Logs</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-1.5">
+                        <span class="text-[10px] uppercase font-black text-slate-500">From:</span>
+                        <input type="date" id="log-date-start" class="bg-transparent border-none text-xs text-white focus:ring-0 p-0" onchange="auditLogPage=0;renderAuditLogs()">
+                    </div>
+                    <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-1.5">
+                        <span class="text-[10px] uppercase font-black text-slate-500">To:</span>
+                        <input type="date" id="log-date-end" class="bg-transparent border-none text-xs text-white focus:ring-0 p-0" onchange="auditLogPage=0;renderAuditLogs()">
+                    </div>
+                    <input type="text" id="log-search" placeholder="Search by admin or action..." class="w-full md:w-64 bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50" oninput="auditLogPage=0;renderAuditLogs()">
+                    <button onclick="exportAuditLogsToExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-4 py-2 text-xs font-bold uppercase transition-all shadow-lg hover:shadow-emerald-500/20"><i class="fa-solid fa-file-excel mr-2"></i>Export Excel</button>
+                </div>
+            </div>
+            <div class="glass overflow-hidden shadow-2xl">
+                <table class="w-full text-left">
+                    <thead><tr class="border-b border-white/5 text-[9px] font-black uppercase tracking-widest text-slate-500">
+                        <th class="px-5 py-4">Timestamp</th><th class="px-5 py-4">Admin</th><th class="px-5 py-4">Action</th><th class="px-5 py-4">Target</th><th class="px-5 py-4 text-right">Details</th>
+                    </tr></thead>
+                    <tbody id="logs-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TOOLS -->
+        <div id="view-tools" class="tab-view space-y-5">
+            <div class="flex items-center">
+                <h3 class="text-sm font-black uppercase tracking-widest">System Tools</h3>
+                <i class="fa-solid fa-circle-info info-icon" onclick="showInfo('System Tools', 'Utility functions for maintaining database integrity. Use these to clean up orphaned data or repair broken access links.')"></i>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="flex items-center mb-2">
+                        <h4 class="text-xs font-black uppercase tracking-widest text-blue-400 group"><i class="fa-solid fa-link mr-2"></i>Quick Access</h4>
+                        <i class="fa-solid fa-circle-info info-icon" onclick="showInfo('Quick Access', 'Common admin shortcuts.')"></i>
+                    </div>
+                    <div class="space-y-2">
+                        <button onclick="switchTab('invitations')" class="btn-ghost w-full flex items-center justify-between">
+                            <span>Manage Pending Invitations</span>
+                            <i class="fa-solid fa-chevron-right opacity-50"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="glass-card p-6 space-y-4">
+                    <div class="flex items-center mb-2">
+                        <h4 class="text-xs font-black uppercase tracking-widest text-amber-400"><i class="fa-solid fa-broom mr-2"></i>Maintenance</h4>
+                        <i class="fa-solid fa-circle-info info-icon" onclick="showInfo('System Maintenance', 'Tools to ensure database consistency. Use with caution.')"></i>
+                    </div>
+                    <button onclick="scanOrphans()" class="btn-ghost w-full"><i class="fa-solid fa-magnifying-glass mr-2"></i>Scan Orphaned Data</button>
+                    <button onclick="fixBrokenAccess()" class="btn-primary w-full text-center mt-2 mb-2"><i class="fa-solid fa-wrench mr-2"></i>Fix Broken Workspace Access</button>
+                    <button id="sync-admin-btn" onclick="syncAdminProfile()" class="btn-ghost w-full text-blue-400 font-bold"><i class="fa-solid fa-user-gear mr-2"></i>Sync My Admin Profile</button>
+                    <button onclick="loadAllData();showToast('Data refreshed')" class="btn-ghost w-full"><i class="fa-solid fa-arrows-rotate mr-2"></i>Reload All Data</button>
+                    <button onclick="console.table(allSignupRequests); showInfo('Debug Info', 'Logged ' + Object.keys(allSignupRequests).length + ' requests to console.')" class="btn-ghost w-full text-blue-300 opacity-50 text-[8px] mt-4">Debug: Log State to Console</button>
+                    <button id="sync-access-btn" onclick="syncGlobalAccess()" class="btn-ghost w-full text-amber-400 hidden"><i class="fa-solid fa-shield-halved mr-2"></i>Sync Global Access</button>
+                    <div id="orphan-results" class="text-[10px] text-slate-400 space-y-1"></div>
+                </div>
+                <div class="glass-card p-6 space-y-4">
+                    <div class="flex items-center mb-2">
+                        <h4 class="text-xs font-black uppercase tracking-widest text-emerald-400"><i class="fa-solid fa-shield-virus mr-2"></i>Security Settings</h4>
+                        <i class="fa-solid fa-circle-info info-icon" onclick="showInfo('Security Settings', 'Configure session security parameters like auto-signout after inactivity.')"></i>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="space-y-2">
+                            <label class="block text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Inactivity Timeout (Minutes)</label>
+                            <div class="flex gap-2">
+                                <input type="number" id="timeout-mins" value="5" min="1" max="1440" class="flex-1 text-xs">
+                                <button onclick="saveSecuritySettings()" class="btn-primary py-2 px-4 shadow-none">Save</button>
+                            </div>
+                            <p class="text-[9px] text-slate-500 italic">User will be automatically signed out after this period of inactivity.</p>
+                        </div>
+                    </div>
+                <div class="glass-card p-6 space-y-4">
+                    <div class="flex items-center mb-2">
+                        <h4 class="text-xs font-black uppercase tracking-widest text-blue-500"><i class="fa-solid fa-bullhorn mr-2"></i>System Broadcast</h4>
+                        <i class="fa-solid fa-circle-info info-icon" onclick="showInfo('System Broadcast', 'Push a message to all active users. Useful for maintenance warnings or version updates.')"></i>
+                    </div>
+                    <div class="space-y-4">
+                        <textarea id="sys-msg-text" placeholder="Type message here..." class="w-full text-xs bg-black/40 border-white/5 rounded-xl p-3 h-20 focus:border-blue-500/50 transition-all"></textarea>
+                        <div class="flex gap-2">
+                            <button onclick="broadcastMessage(true)" class="btn-primary flex-1"><i class="fa-solid fa-paper-plane mr-2"></i>Broadcast</button>
+                            <button onclick="broadcastMessage(false)" class="btn-ghost flex-1 text-red-400"><i class="fa-solid fa-trash-can mr-2"></i>Clear</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 space-y-4">
+                    <div class="flex items-center mb-2">
+                        <h4 class="text-xs font-black uppercase tracking-widest text-amber-500"><i class="fa-solid fa-wand-magic-sparkles mr-2"></i>Database Migration</h4>
+                        <i class="fa-solid fa-circle-info info-icon" onclick="showInfo('UID Migration', 'Converts all legacy email-based keys to UID-based keys for better security and stability.')"></i>
+                    </div>
+                    <div class="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl">
+                        <p class="text-[10px] text-amber-200/80 leading-relaxed font-bold italic">This will scan all workspaces and update team identifiers to match user UIDs where registered.</p>
+                    </div>
+                    <button id="btn-migrate-uid" onclick="runUidMigration()" class="w-full btn-ghost border-amber-500/20 text-amber-400 hover:bg-amber-500/10"><i class="fa-solid fa-database mr-2"></i>Run UID Migration</button>
+                </div>
+                <div class="glass-card p-6 space-y-4">
+                    <h4 class="text-xs font-black uppercase tracking-widest text-emerald-400"><i class="fa-solid fa-database mr-2"></i>Data Sources Loaded</h4>
+                    <div id="data-sources" class="text-[10px] text-slate-400 space-y-1"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</main>
+
+<!-- MODAL -->
+<div id="modal-backdrop" class="hidden fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closeModal()">
+    <div id="modal-container" class="glass w-full max-w-lg p-6 space-y-4 max-h-[80vh] overflow-y-auto"></div>
+</div>
+
+<script>
+// ─── Firebase ───
+const firebaseConfig={apiKey:"AIzaSyD6d9gnYrOvBtuPvekHblX7Vz2cmOgpVjg",authDomain:"kitchen-cost-pro.firebaseapp.com",databaseURL:"https://kitchen-cost-pro-default-rtdb.europe-west1.firebasedatabase.app",projectId:"kitchen-cost-pro",storageBucket:"kitchen-cost-pro.firebasestorage.com",messagingSenderId:"525469701773",appId:"1:525469701773:web:e4766710679f77108374c4",measurementId:"G-V7N4PM618P"};
+firebase.initializeApp(firebaseConfig);
+const fbDb=firebase.database(),fbAuth=firebase.auth();
+let ADMIN_EMAILS = []; 
+let ADMIN_PROFILES = {}; // Stores full profile objects { email, name, surname, ... }
+
+// ─── Login Rate Limiting ───
+let loginAttempts = 0;
+let loginLockoutUntil = 0;
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 60000; // 1 minute lockout
+
+// ─── Inactivity Timeout Logic ───
+let inactivityTimeout = 5; // Default 5 mins
+let lastActivityTime = Date.now();
+let inactivityChecker = null;
+
+function resetInactivityTimer() {
+    lastActivityTime = Date.now();
+}
+
+function startInactivityCheck() {
+    if (inactivityChecker) clearInterval(inactivityChecker);
+    inactivityChecker = setInterval(() => {
+        const user = fbAuth.currentUser;
+        if (!user) return;
+        
+        const elapsedMins = (Date.now() - lastActivityTime) / 60000;
+        if (elapsedMins >= inactivityTimeout) {
+            console.log(`[Security] Auto-signout after ${inactivityTimeout} mins of inactivity`);
+            adminSignOut();
+            showInfo("Session Expired", `You have been signed out due to ${Math.round(inactivityTimeout)} minutes of inactivity.`);
+        }
+    }, 30000); // Check every 30 seconds
+}
+
+function stopInactivityCheck() {
+    if (inactivityChecker) clearInterval(inactivityChecker);
+    inactivityChecker = null;
+}
+
+// Global activity listeners
+['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart'].forEach(evt => {
+    window.addEventListener(evt, resetInactivityTimer, true);
+});
+
+async function fetchSecuritySettings() {
+    try {
+        console.log(`[Security] Fetching settings from: /adminConfig/settings...`);
+        const snap = await fbDb.ref('adminConfig/settings').once('value');
+        const settings = snap.val() || {};
+        inactivityTimeout = settings.inactivityTimeout || 5;
+        const input = document.getElementById('timeout-mins');
+        if (input) input.value = inactivityTimeout;
+        console.log(`[Security] Inactivity timeout set to ${inactivityTimeout} mins`);
+    } catch(e) { 
+        console.error('[Security] CRITICAL: Failed to fetch settings. Check Firebase Rules for /adminConfig/settings', e); 
+        showToast("Permission Denied: Security Settings", "error");
+    }
+}
+
+async function saveSecuritySettings() {
+    const minStr = document.getElementById('timeout-mins').value;
+    const mins = parseInt(minStr);
+    if (isNaN(mins) || mins < 1) { showToast("Enter a valid number of minutes (min 1)"); return; }
+    
+    try {
+        await fbDb.ref('adminConfig/settings').update({ inactivityTimeout: mins });
+        inactivityTimeout = mins;
+        showToast(`Security settings saved. Timeout: ${mins} mins.`);
+        resetInactivityTimer();
+    } catch(e) { showToast("Error saving: " + e.message); }
+}
+
+async function migrateAdminsToUids() {
+    try {
+        const snap = await fbDb.ref('adminConfig/superusers').once('value');
+        const data = snap.val();
+        if (!data) return;
+        
+        const updates = {};
+        for (const key in data) {
+            const admin = data[key];
+            // If the key is an email key (contains _) and the object has a UID, clone it to the UID key
+            if (key.includes('_') && admin && admin.uid) {
+                updates[admin.uid] = admin;
+                // We keep the email key for now to avoid breaking old caches, but the UID key is what Rules use
+            }
+        }
+        if (Object.keys(updates).length > 0) {
+            console.log("[Security] Migrating email-keyed admins to UID keys...", updates);
+            await fbDb.ref('adminConfig/superusers').update(updates);
+        }
+    } catch(e) { console.warn("[Security] Migration failed", e); }
+}
+
+function isAdmin(user){
+    if(!user) return false;
+    const email = user.email?.toLowerCase();
+    // Dynamically check against the fetched profiles (match by email or UID)
+    const isByEmail = ADMIN_EMAILS.includes(email);
+    const isByUid = Object.keys(ADMIN_PROFILES).includes(user.uid);
+    return isByEmail || isByUid;
+}
+function isSuperUser(user){
+    const email = user.email?.toLowerCase();
+    return user && ADMIN_EMAILS.includes(email);
+}
+
+let allUsers={},allWorkspaces={},allInvitations={},allSignupRequests={},userPresence={};
+function slugify(t){return t?t.toString().toLowerCase().trim().replace(/\s+/g,'-').replace(/[^\w\-]+/g,'').replace(/\-\-+/g,'-'):''}
+function getEmailKey(e){return e?e.replace(/\./g,'_').toLowerCase():''}
+
+function toggleLoginPassword() {
+    const input = document.getElementById('admin-pass');
+    const icon = document.getElementById('pwd-icon');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+    } else {
+        input.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+    }
+}
+
+function showSync(msg = "Stabilizing Connections...", sub = "Please wait while we stabilize connections...") {
+    document.getElementById('sync-status').innerText = msg;
+    const subEl = document.getElementById('sync-subtext');
+    if (subEl) subEl.innerText = sub;
+    
+    const bar = document.getElementById('sync-progress-bar');
+    const text = document.getElementById('sync-progress-text');
+    const pulse = document.getElementById('sync-progress-pulse');
+    if (bar && text && pulse) {
+        bar.style.width = '0%';
+        text.innerText = '0%';
+        text.classList.add('hidden');
+        pulse.style.display = 'block';
+    }
+    document.getElementById('sync-overlay').classList.add('visible');
+}
+
+function updateSyncProgress(percent, label) {
+    const p = Math.max(0, Math.min(100, Math.round(percent)));
+    const bar = document.getElementById('sync-progress-bar');
+    const text = document.getElementById('sync-progress-text');
+    const pulse = document.getElementById('sync-progress-pulse');
+    
+    if (pulse) pulse.style.display = 'none'; // switch to real progress
+    if (text) {
+        text.classList.remove('hidden');
+        if (label) text.innerText = label;
+        else text.innerText = p + '%';
+    }
+    if (bar) bar.style.width = p + '%';
+}
+
+function hideSync() {
+    document.getElementById('sync-overlay').classList.remove('visible');
+}
+
+// ─── Auth ───
+async function adminLogin(){
+    const email=document.getElementById('admin-email').value?.trim();
+    const pass=document.getElementById('admin-pass').value;
+    const err=document.getElementById('admin-error');
+    const btn=document.getElementById('admin-login-btn');
+    if(!email||!pass){err.innerText='Enter credentials';err.classList.remove('hidden');return}
+    
+    // Rate limiting check
+    if (Date.now() < loginLockoutUntil) {
+        const secsLeft = Math.ceil((loginLockoutUntil - Date.now()) / 1000);
+        err.innerText = `Too many attempts. Try again in ${secsLeft}s`;
+        err.classList.remove('hidden');
+        return;
+    }
+    
+    btn.disabled=true;document.getElementById('admin-login-text').innerText='Authenticating...';err.classList.add('hidden');
+    try{
+        let cred;
+        showSync("Authenticating...");
+        try{
+            console.log('[Admin] Attempting login for:', email);
+            cred=await fbAuth.signInWithEmailAndPassword(email,pass);
+        }catch(signInErr){
+            console.warn('[Admin] Sign in error:', signInErr.code, signInErr.message);
+            const isAllowedEmail = ADMIN_EMAILS.includes(email.toLowerCase());
+            const shouldTryCreate = signInErr.code==='auth/user-not-found' || signInErr.code==='auth/invalid-credential' || signInErr.code==='auth/invalid-login-credentials';
+            if(isAllowedEmail && shouldTryCreate){
+                try {
+                    showSync("Creating Superuser...");
+                    console.log('[Admin] Email matches dynamic whitelist, attempting auto-creation...');
+                    cred=await fbAuth.createUserWithEmailAndPassword(email,pass);
+                    console.log('[Admin] Created superuser account, UID:', cred.user.uid);
+                } catch(createErr) {
+                    hideSync();
+                    console.error('[Admin] Auto-creation failed:', createErr.code, createErr.message);
+                    if(createErr.code === 'auth/email-already-in-use') throw new Error('Invalid password for existing superuser account.');
+                    throw createErr;
+                }
+            }else{ hideSync(); throw signInErr; }
+        }
+        // Refresh admin list after successful login to ensure current session has latest permissions
+        await fetchAdminList();
+        if(!isAdmin(cred.user)){await fbAuth.signOut();err.innerText='Not authorized';err.classList.remove('hidden');btn.disabled=false;document.getElementById('admin-login-text').innerText='Sign In';hideSync();return}
+        hideSync();
+    }catch(e){
+        hideSync();
+        loginAttempts++;
+        if (loginAttempts >= MAX_LOGIN_ATTEMPTS) {
+            loginLockoutUntil = Date.now() + LOCKOUT_DURATION_MS;
+            loginAttempts = 0;
+            err.innerText = 'Too many failed attempts. Locked for 60 seconds.';
+        } else {
+            err.innerText = e.message.replace('Firebase:','').replace(/\(auth\/.*\)/,'').trim() + ` (${MAX_LOGIN_ATTEMPTS - loginAttempts} attempts left)`;
+        }
+        console.error('[Admin] Auth main error:', e.code, e.message);
+        err.classList.remove('hidden'); btn.disabled=false; document.getElementById('admin-login-text').innerText='Sign In';
+    }
+}
+
+function adminSignOut(){
+    fbAuth.signOut().then(()=>{
+        document.getElementById('login-view').classList.remove('hidden');
+        document.getElementById('admin-login-btn').disabled=false;
+        document.getElementById('admin-login-text').innerText='Sign In';
+        document.getElementById('admin-pass').value='';
+        document.getElementById('admin-error').classList.add('hidden');
+    })
+}
+
+fbAuth.onAuthStateChanged(async user=>{
+    const sidebar = document.getElementById('sidebar');
+    const main = document.getElementById('main-area');
+    const login = document.getElementById('login-view');
+    const boot = document.getElementById('boot-loader');
+    
+    if(user){
+        // Ensure admin list is loaded before checking permissions and loading data
+        await fetchAdminList();
+        
+        if (isAdmin(user)) {
+            login.classList.add('hidden');
+            sidebar.classList.remove('hidden');
+            main.classList.remove('hidden');
+            
+            document.getElementById('admin-email-display').innerText=user.email;
+            const isSuper = isSuperUser(user);
+            if(isSuper) {
+                document.getElementById('superuser-badge').classList.remove('hidden');
+                document.getElementById('sync-access-btn')?.classList.remove('hidden');
+            } else {
+                document.getElementById('superuser-badge').classList.add('hidden');
+                document.getElementById('sync-access-btn')?.classList.add('hidden');
+            }
+            
+            fetchSecuritySettings();
+            migrateAdminsToUids(); // Quietly ensure all admins have UID keys for Rules
+            startInactivityCheck();
+            startSessionTimer();
+            startRealtimeListeners();
+            loadAllData();
+        } else {
+            // Not a dynamic admin in our DB
+            console.error('[Security] User not found in /adminConfig/superusers. Access denied.');
+            await fbAuth.signOut();
+            showToast("Access Denied: Not a registered admin", "error");
+        }
+    }else{
+        login.classList.remove('hidden');
+        sidebar.classList.add('hidden');
+        main.classList.add('hidden');
+        stopInactivityCheck();
+        stopSessionTimer();
+        stopRealtimeListeners();
+    }
+    
+    // Hide boot loader after first auth state is determined
+    if (boot) {
+        setTimeout(() => boot.classList.add('hidden'), 500);
+    }
+});
+
+// Explorer tool removed by request
+
+async function fetchAdminList() {
+    try {
+        const snap = await fbDb.ref('adminConfig/superusers').once('value');
+        const data = snap.val();
+        ADMIN_PROFILES = data || {};
+        if (data) {
+            ADMIN_EMAILS = Object.values(data).map(e => (typeof e === 'string' ? e : e.email).toLowerCase());
+        } else {
+            ADMIN_EMAILS = [];
+        }
+    } catch(e) {
+        console.error('[Admin] Could not fetch dynamic admin list', e);
+        ADMIN_EMAILS = [];
+    }
+}
+
+async function renderAdmins() {
+    const tbody = document.getElementById('admins-tbody');
+    if(!tbody) return;
+    await fetchAdminList();
+    
+    const q = (document.getElementById('admin-search')?.value || '').toLowerCase();
+    let html = '';
+    
+    // Sort so root is first, then alphabetical
+    const keys = Object.keys(ADMIN_PROFILES).sort((a,b) => {
+        const emailA = (typeof ADMIN_PROFILES[a] === 'string' ? ADMIN_PROFILES[a] : ADMIN_PROFILES[a].email).toLowerCase();
+        const emailB = (typeof ADMIN_PROFILES[b] === 'string' ? ADMIN_PROFILES[b] : ADMIN_PROFILES[b].email).toLowerCase();
+        if(emailA === 'superuser@yoco.com') return -1;
+        if(emailB === 'superuser@yoco.com') return 1;
+        return emailA.localeCompare(emailB);
+    });
+
+    keys.forEach(key => {
+        const p = ADMIN_PROFILES[key];
+        const email = (typeof p === 'string' ? p : p.email).toLowerCase();
+        const name = (typeof p === 'object' ? p.name : '') || '-';
+        const surname = (typeof p === 'object' ? p.surname : '') || '-';
+        const isRoot = email === 'superuser@yoco.com';
+        
+        if (q && !email.includes(q) && !name.toLowerCase().includes(q) && !surname.toLowerCase().includes(q)) return;
+
+        html += `<tr class="border-b border-white/5 tbl-row text-[11px] group">
+            <td class="px-5 py-4">
+                <div class="flex flex-col">
+                    <span class="font-bold text-slate-200">${name} ${surname}</span>
+                    <span class="text-[9px] text-slate-500">${email}</span>
+                </div>
+            </td>
+            <td class="px-5 py-4 text-slate-400 font-mono">${email}</td>
+            <td class="px-5 py-4"><span class="badge ${isRoot ? 'badge-owner' : 'badge-admin'}">${isRoot ? 'Root Superuser' : 'Superuser'}</span></td>
+            <td class="px-5 py-4 text-right">
+                <div class="flex justify-end gap-3">
+                    <button onclick="showEditAdminModal('${key}')" class="text-blue-400 hover:text-blue-300 text-[10px] font-bold uppercase tracking-wider"><i class="fa-solid fa-pen-to-square mr-1"></i>Edit</button>
+                    ${isRoot ? '' : `<button onclick="removeAdmin('${key}')" class="text-red-400 hover:text-red-300 text-[10px] font-bold uppercase tracking-wider"><i class="fa-solid fa-trash-can mr-1"></i>Remove</button>`}
+                </div>
+            </td>
+        </tr>`;
+    });
+    if(!html) html = '<tr><td colspan="4" class="px-5 py-8 text-center text-slate-500 text-xs">No superusers found matching search</td></tr>';
+    tbody.innerHTML = html;
+}
+
+async function addAdmin() {
+    const name = document.getElementById('new-admin-name').value?.trim();
+    const surname = document.getElementById('new-admin-surname').value?.trim();
+    const email = document.getElementById('new-admin-email').value?.trim().toLowerCase();
+    const pwd = document.getElementById('new-admin-pwd').value;
+    
+    if(!name || !surname) { showToast('Enter name and surname'); return; }
+    if(!email || !email.includes('@')) { showToast('Invalid email'); return; }
+    if(!pwd || pwd.length < 6) { showToast('Password must be at least 6 characters'); return; }
+    if(ADMIN_EMAILS.includes(email)) { showToast('Admin already exists'); return; }
+    
+    const btn = event.currentTarget;
+    const oldText = btn.innerHTML;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+    btn.disabled = true;
+
+    try {
+        // Create secondary app to create user without logging current admin out
+        const appName = "SecondaryApp" + Date.now();
+        const secondaryApp = firebase.initializeApp(firebaseConfig, appName);
+        const userCred = await secondaryApp.auth().createUserWithEmailAndPassword(email, pwd);
+        const newUid = userCred.user.uid;
+        
+        await secondaryApp.auth().signOut();
+        await secondaryApp.delete(); // cleanup after capturing UID
+
+        // Add to database using UID as the primary key for Firebase rules compatibility
+        const adminObj = {
+            email: email,
+            name: name,
+            surname: surname,
+            uid: newUid, 
+            createdAt: new Date().toISOString()
+        };
+        await fbDb.ref(`adminConfig/superusers/${newUid}`).set(adminObj);
+        
+        showToast(`Superuser ${name} created successfully!`);
+        document.getElementById('new-admin-name').value = '';
+        document.getElementById('new-admin-surname').value = '';
+        document.getElementById('new-admin-email').value = '';
+        document.getElementById('new-admin-pwd').value = '';
+        renderAdmins();
+        
+        // Automatically sync global access for the new superuser
+        console.log("[Admin] Triggering automatic global access sync...");
+        syncGlobalAccess(true);
+    } catch(e) { 
+        console.error(e);
+        showToast('Error: ' + e.message); 
+    } finally {
+        btn.innerHTML = oldText;
+        btn.disabled = false;
+    }
+}
+
+function showEditAdminModal(key) {
+    const p = ADMIN_PROFILES[key];
+    const email = (typeof p === 'string' ? p : p.email);
+    const name = (typeof p === 'object' ? p.name : '') || '';
+    const surname = (typeof p === 'object' ? p.surname : '') || '';
+
+    const html = `
+        <div class="space-y-6">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-black uppercase tracking-widest text-blue-400"><i class="fa-solid fa-user-pen mr-2"></i>Edit Superuser</h3>
+                <button onclick="closeModal()" class="text-slate-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-black uppercase text-slate-500 ml-1">First Name</label>
+                        <input type="text" id="edit-admin-name" value="${name}" class="w-full text-xs">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-black uppercase text-slate-500 ml-1">Surname</label>
+                        <input type="text" id="edit-admin-surname" value="${surname}" class="w-full text-xs">
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[9px] font-black uppercase text-slate-500 ml-1">Email Address (Read Only)</label>
+                    <input type="email" value="${email}" disabled class="w-full text-xs opacity-50 cursor-not-allowed bg-white/5">
+                </div>
+            </div>
+
+            <div class="p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl space-y-3">
+                <h4 class="text-[10px] font-black uppercase text-amber-500 flex items-center gap-2">
+                    <i class="fa-solid fa-key"></i> Security Actions
+                </h4>
+                <p class="text-[9px] text-slate-400">To change the password or email, please use the reset tool below or recreate the account.</p>
+                <button onclick="sendAdminPasswordReset('${email}')" class="btn-ghost w-full text-amber-500 text-[10px] font-bold uppercase py-2">
+                    <i class="fa-solid fa-paper-plane mr-2"></i>Send Password Reset Email
+                </button>
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeModal()" class="btn-ghost flex-1 text-xs">Cancel</button>
+                <button onclick="updateAdminProfile('${key}')" class="btn-primary flex-1 text-xs">Save Changes</button>
+            </div>
+        </div>
+    `;
+    openModal(html);
+}
+
+async function updateAdminProfile(key) {
+    const name = document.getElementById('edit-admin-name').value?.trim();
+    const surname = document.getElementById('edit-admin-surname').value?.trim();
+    if(!name || !surname) { showToast('Name and surname required'); return; }
+
+    try {
+        const p = ADMIN_PROFILES[key];
+        const email = (typeof p === 'string' ? p : p.email);
+        
+        const updated = {
+            ...(typeof p === 'object' ? p : { email: p }),
+            name: name,
+            surname: surname,
+            updatedAt: new Date().toISOString()
+        };
+
+        await fbDb.ref(`adminConfig/superusers/${key}`).set(updated);
+        showToast('Profile updated');
+        closeModal();
+        renderAdmins();
+    } catch(e) { showToast('Update failed: ' + e.message); }
+}
+
+async function sendAdminPasswordReset(email) {
+    openModal(`
+        <div class="text-center space-y-4">
+            <div class="w-16 h-16 bg-amber-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-amber-500/20">
+                <i class="fa-solid fa-key text-2xl text-amber-500"></i>
+            </div>
+            <h3 class="text-lg font-black uppercase tracking-widest text-white">Password Reset</h3>
+            <p class="text-xs text-slate-400">
+                Send a password reset email to <span class="text-white font-bold">${email}</span>?
+            </p>
+            <div class="flex gap-3 pt-4">
+                <button onclick="closeModal()" class="flex-1 btn-ghost py-2 text-[10px] font-black uppercase">Cancel</button>
+                <button onclick="executeAdminPasswordReset('${email}')" class="flex-1 btn-primary py-2 text-[10px] font-black uppercase">Send Email</button>
+            </div>
+        </div>
+    `);
+}
+
+async function executeAdminPasswordReset(email) {
+    try {
+        await fbAuth.sendPasswordResetEmail(email);
+        closeModal();
+        showToast('Reset email sent successfully');
+    } catch(e) { showToast('Error: ' + e.message, 'error'); }
+}
+
+async function removeAdmin(key) {
+    const p = ADMIN_PROFILES[key];
+    const email = (typeof p === 'string' ? p : p.email);
+    
+    openModal(`
+        <div class="text-center space-y-4">
+            <div class="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-500/20">
+                <i class="fa-solid fa-user-minus text-2xl text-red-500"></i>
+            </div>
+            <h3 class="text-lg font-black uppercase tracking-widest text-white">Remove Superuser</h3>
+            <p class="text-xs text-slate-400">
+                Are you sure you want to remove <span class="text-white font-bold">${email}</span> from the superuser list? 
+                They will lose all administrative access.
+            </p>
+            <div class="flex gap-3 pt-4">
+                <button onclick="closeModal()" class="flex-1 btn-ghost py-2 text-[10px] font-black uppercase">Cancel</button>
+                <button onclick="executeRemoveAdmin('${key}')" class="flex-1 btn-danger py-2 text-[10px] font-black uppercase">Yes, Remove</button>
+            </div>
+        </div>
+    `);
+}
+
+async function executeRemoveAdmin(key) {
+    try {
+        const admin = ADMIN_PROFILES[key];
+        const uid = admin?.uid;
+        const email = (typeof admin === 'string' ? admin : admin?.email) || 'Unknown';
+        
+        // 1. Remove from superusers list
+        await fbDb.ref(`adminConfig/superusers/${key}`).remove();
+        
+        // 2. Remove core user record so they don't show up in All Users
+        if (uid) {
+            await fbDb.ref(`users/${uid}`).remove();
+        }
+        
+        // 3. Log the action
+        logAuditAction('Remove Admin', { 
+            target: email, 
+            targetUid: uid || 'N/A',
+            details: 'Superuser and core profile removed'
+        });
+
+        closeModal();
+        showToast('Superuser and profile removed successfully');
+        renderAdmins();
+    } catch(e) {
+        console.error(e);
+        showToast('Error: ' + e.message, 'error');
+    }
+}
+
+async function syncGlobalAccess(auto = false){
+    const user = fbAuth.currentUser;
+    if(!user || !isSuperUser(user)) return;
+    if(!auto) {
+        openModal(`
+            <div class="text-center space-y-4">
+                <div class="w-16 h-16 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-blue-500/20">
+                    <i class="fa-solid fa-arrows-spin text-2xl text-blue-500"></i>
+                </div>
+                <h3 class="text-lg font-black uppercase tracking-widest text-white">Global Access Sync</h3>
+                <p class="text-xs text-slate-400">
+                    This will grant **Owner** permissions to ALL current superusers across ALL discovered workspaces. 
+                    Continue?
+                </p>
+                <div class="flex gap-3 pt-4">
+                    <button onclick="closeModal()" class="flex-1 btn-ghost py-2 text-[10px] font-black uppercase">Cancel</button>
+                    <button onclick="executeSyncGlobalAccess()" class="flex-1 btn-primary py-2 text-[10px] font-black uppercase">Proceed</button>
+                </div>
+            </div>
+        `);
+        return;
+    }
+    await executeSyncGlobalAccess(true);
+}
+
+async function executeSyncGlobalAccess(auto = false) {
+    closeModal();
+    const btn = document.getElementById('sync-access-btn');
+    if(btn) { btn.disabled = true; btn.innerText = 'Syncing...'; }
+    if(auto) showToast("Auto-Syncing global access for all admins...");
+    
+    let wsCount = 0;
+    let adminCount = 0;
+    
+    // Ensure list is fresh
+    await fetchAdminList();
+    
+    const wsIds = Object.keys(allWorkspaces);
+    const totalWs = wsIds.length;
+    let wsIndex = 0;
+    
+    if(!auto) showSync("Syncing Global Access...", `Updating ${totalWs} workspaces...`);
+    
+    for(const wsId of wsIds){
+        wsIndex++;
+        if(!auto) {
+            updateSyncProgress((wsIndex / totalWs) * 100, `Syncing Workspace ${wsIndex} of ${totalWs}...`);
+        }
+        
+        wsCount++;
+        for(const [profileKey, profile] of Object.entries(ADMIN_PROFILES)){
+            try {
+                const email = (typeof profile === 'string' ? profile : profile.email).toLowerCase();
+                const uid = (typeof profile === 'object' ? profile.uid : null) || profileKey;
+                const name = (typeof profile === 'object' ? profile.name : '') || email.split('@')[0];
+                const surname = (typeof profile === 'object' ? profile.surname : '') || '';
+                
+                // Use UID as primary key for Firebase Rules compatibility
+                const teamKey = uid || email.replace(/\./g, '_');
+                
+                // 1. Add to workspace team
+                await fbDb.ref(`workspaces/${wsId}/data/team/${teamKey}`).update({
+                    email: email,
+                    uid: uid || null,
+                    role: 'owner',
+                    name: name,
+                    surname: surname,
+                    createdAt: new Date().toISOString(),
+                    syncedBy: 'admin_console'
+                });
+                adminCount++;
+            } catch(e) { console.warn('[Admin] Sync failed for '+wsId, e); }
+        }
+    }
+    
+    if(auto) showToast(`Automatic Global Access Sync Complete (${wsCount} workspaces)`);
+    else showToast(`Synced ${ADMIN_EMAILS.length} admins across ${wsCount} workspaces`);
+    
+    if(btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-shield-halved mr-2"></i>Sync Global Access'; }
+    loadAllData();
+}
+
+async function syncAdminProfile() {
+    const user = fbAuth.currentUser;
+    if (!user) { showToast("Not logged in"); return; }
+    
+    const btn = document.getElementById('sync-admin-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-2"></i>Syncing...';
+    
+    try {
+        console.log("[Admin] Starting Profile Sync for UID:", user.uid);
+        
+        // 1. Gather all workspaces we currently see
+        const wsIds = Object.keys(allWorkspaces);
+        if (wsIds.length === 0) {
+            showToast("No workspaces discovered yet. Reload first.");
+            btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-user-gear mr-2"></i>Sync My Admin Profile';
+            return;
+        }
+
+        const updates = {};
+        for (const wsId of wsIds) {
+            const wsData = allWorkspaces[wsId].data || {};
+            const siteName = wsData.settings?.siteName || wsId;
+            updates[`users/${user.uid}/profile/workspaces/${wsId}`] = {
+                role: 'owner',
+                siteName: siteName,
+                lastSynced: new Date().toISOString()
+            };
+        }
+
+        // 2. Register UID as superuser if they are in the hardcoded list
+        if (isSuperUser(user)) {
+            console.log("[Admin] Registering UID in database-level superusers list...");
+            updates[`adminConfig/superusers/${user.uid}`] = {
+                email: user.email,
+                lastSeen: new Date().toISOString(),
+                isSuper: true
+            };
+        }
+
+        // 3. Push bulk updates
+        await fbDb.ref().update(updates);
+        showToast(`Successfully linked ${wsIds.length} workspaces to your profile!`);
+        
+    } catch (e) {
+        console.error("[Admin] Profile sync failed:", e);
+        showToast("Sync Failed: " + e.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-user-gear mr-2"></i>Sync My Admin Profile';
+    }
+}
+
+// ─── Data Loading ───
+// ─── Data Loading ───
+let lastWsId = null;
+async function fetchWorkspaces(user, superUser, loadMore = false) {
+    showSync(loadMore ? "Loading More Workspaces..." : "Syncing Workspaces...");
+    const currentWorkspaces = loadMore ? { ...KCPStore.state.workspaces } : {};
+    
+    // For pagination, we'll focus on the 'workspaces' root for superusers.
+    // If not superuser, we usually just have a few from profile anyway.
+    if (superUser) {
+        try {
+            let query = fbDb.ref('workspaces').orderByKey().limitToFirst(21);
+            if (loadMore && lastWsId) {
+                query = query.startAt(lastWsId);
+            }
+            
+            const snap = await query.once('value');
+            const val = snap.val() || {};
+            const entries = Object.entries(val);
+            
+            // Handle pagination overlap
+            if (entries.length > 20) {
+                lastWsId = entries[entries.length - 1][0];
+                entries.pop(); // Remove the 21st item
+                document.getElementById('ws-load-more')?.classList.remove('hidden');
+            } else {
+                lastWsId = null;
+                document.getElementById('ws-load-more')?.classList.add('hidden');
+            }
+
+            entries.forEach(([id, d]) => {
+                if (d && typeof d === 'object') {
+                    currentWorkspaces[id] = d;
+                }
+            });
+            
+            // Legacy/Profile merge (only on first load)
+            if (!loadMore) {
+                try {
+                    const profileSnap = await fbDb.ref(`users/${user.uid}/profile`).once('value');
+                    const profile = profileSnap.val() || {};
+                    const pws = profile.workspaces || {};
+                    for (const wsId of Object.keys(pws)) {
+                        if (!currentWorkspaces[wsId]) {
+                            const wsSnap = await fbDb.ref(`workspaces/${wsId}`).once('value');
+                            if (wsSnap.val()) currentWorkspaces[wsId] = wsSnap.val();
+                        }
+                    }
+                } catch (e) {}
+                
+                try {
+                    const legacySnap = await fbDb.ref('appData').once('value');
+                    if (legacySnap.val()) currentWorkspaces['appData_legacy'] = { data: legacySnap.val() };
+                } catch (e) {}
+            }
+
+        } catch (e) { console.warn('[Admin] Workspace fetch failed', e); }
+    } else {
+        // Simple profile fetch for non-superusers
+        try {
+            const profileSnap = await fbDb.ref(`users/${user.uid}/profile`).once('value');
+            const profile = profileSnap.val() || {};
+            const pws = profile.workspaces || {};
+            for (const wsId of Object.keys(pws)) {
+                const snap = await fbDb.ref(`workspaces/${wsId}`).once('value');
+                if (snap.val()) currentWorkspaces[wsId] = snap.val();
+            }
+        } catch (e) {}
+    }
+    
+    KCPStore.setState('workspaces', currentWorkspaces);
+}
+
+let lastUserId = null;
+async function fetchUsers(user, superUser, loadMore = false) {
+    showSync(loadMore ? "Loading More Users..." : "Indexing Directory...");
+    const currentUsers = loadMore ? { ...KCPStore.state.users } : {};
+    const newPresence = { ...KCPStore.state.presence };
+
+    // 1. Build from currently loaded workspaces
+    Object.entries(KCPStore.state.workspaces).forEach(([wsId, ws]) => {
+        const team = ws?.data?.team || {};
+        Object.entries(team).forEach(([ek, info]) => {
+            let email = (info.email || "").toLowerCase();
+            if (!email && (ek.includes('_') || ek.includes('@'))) {
+                email = ek.replace(/_/g, '.').toLowerCase();
+            }
+            if (!email) email = ek; // Final fallback for orphans
+            
+            if (!currentUsers[email]) currentUsers[email] = { email, workspaces: {}, uid: info.uid || (ek.length > 20 && !ek.includes('@') ? ek : null), createdAt: info.createdAt || null };
+            currentUsers[email].workspaces[wsId] = {
+                role: info.role || 'member',
+                siteName: ws?.data?.settings?.siteName || wsId.slice(0, 8),
+                name: info.name || email,
+                teamKey: ek
+            };
+            if (!currentUsers[email].uid && info.uid) currentUsers[email].uid = info.uid;
+            if (!currentUsers[email].createdAt && info.createdAt) currentUsers[email].createdAt = info.createdAt;
+        });
+    });
+
+    // 2. Paginated User Directory (Superuser only)
+    if (superUser) {
+        try {
+            let query = fbDb.ref('users').orderByKey().limitToFirst(21);
+            if (loadMore && lastUserId) {
+                query = query.startAt(lastUserId);
+            }
+            
+            const snap = await query.once('value');
+            const val = snap.val() || {};
+            const entries = Object.entries(val);
+            
+            if (entries.length > 20) {
+                lastUserId = entries[entries.length - 1][0];
+                entries.pop();
+                document.getElementById('users-load-more')?.classList.remove('hidden');
+            } else {
+                lastUserId = null;
+                document.getElementById('users-load-more')?.classList.add('hidden');
+            }
+
+            entries.forEach(([uid, uData]) => {
+                const prof = uData.profile || {};
+                const email = (prof.email || prof.userEmail || '').toLowerCase();
+                if (!email) return;
+                
+                if (!currentUsers[email]) currentUsers[email] = { email, uid, workspaces: {}, createdAt: prof.createdAt || uData.createdAt || null };
+                currentUsers[email].uid = uid;
+                if (!currentUsers[email].createdAt && (prof.createdAt || uData.createdAt)) currentUsers[email].createdAt = prof.createdAt || uData.createdAt;
+                if (uData.presence) newPresence[uid] = uData.presence;
+
+                const profWss = prof.workspaces || {};
+                for (const [wsId, wsInfo] of Object.entries(profWss)) {
+                    if (!currentUsers[email].workspaces[wsId]) {
+                        currentUsers[email].workspaces[wsId] = {
+                            role: wsInfo.role || 'member',
+                            siteName: wsInfo.siteName || KCPStore.state.workspaces[wsId]?.data?.settings?.siteName || wsId.slice(0, 8),
+                            name: email.split('@')[0]
+                        };
+                    }
+                }
+            });
+        } catch (e) { console.warn('[Admin] User directory read failed', e); }
+    }
+    
+    KCPStore.setState('users', currentUsers);
+    KCPStore.setState('presence', newPresence);
+}
+
+async function fetchInvitations() {
+    try {
+        const snap = await fbDb.ref('invitations').once('value');
+        KCPStore.setState('invitations', snap.val() || {});
+    } catch (e) {}
+}
+
+async function fetchSignupRequests() {
+    try {
+        const snap = await fbDb.ref('signupRequests').once('value');
+        KCPStore.setState('signupRequests', snap.val() || {});
+    } catch (e) {}
+}
+
+async function loadAllData() {
+    const user = fbAuth.currentUser; if (!user) return;
+    const superUser = isSuperUser(user);
+    showSync("Interrogating Database...");
+    
+    try {
+        KCPStore.setState('workspaces', {}); // Clear before fetching
+        await fetchWorkspaces(user, superUser);
+        await fetchUsers(user, superUser);
+        await fetchInvitations();
+        await fetchSignupRequests();
+
+        renderDashboard(); renderUsers(); renderWorkspaces(); renderAdmins(); renderInvitations(); renderDataSources();
+        
+        console.log('[Admin] Load complete. WS:', Object.keys(KCPStore.state.workspaces).length, 'Users:', Object.keys(KCPStore.state.users).length);
+        setTimeout(hideSync, 300);
+    } catch (err) {
+        console.error('[Admin] Load Failed:', err);
+        showToast('Sync Error - check console', 'error');
+        hideSync();
+    }
+}
+
+// ─── Tab Switching ───
+function switchTab(tab){
+    document.querySelectorAll('.tab-view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-'+tab)?.classList.add('active');
+    document.querySelectorAll('nav button').forEach(b=>{b.classList.remove('sidebar-active');b.classList.add('text-slate-500')});
+    const nb=document.getElementById('nav-'+tab);if(nb){nb.classList.add('sidebar-active');nb.classList.remove('text-slate-500')}
+    const titles={dashboard:'Dashboard',users:'User Management',workspaces:'Workspace Management',invitations:'Pending Invitations',admins:'Superuser Management',logs:'Audit Trail',tools:'System Tools'};
+    document.getElementById('view-title').innerText=titles[tab]||tab;
+    if (tab === 'logs') fetchAuditLogs();
+    // Close mobile sidebar
+    document.getElementById('sidebar').classList.add('-translate-x-full');
+    document.getElementById('sidebar').classList.remove('translate-x-0');
+}
+
+// ─── Dashboard ───
+function renderDashboard(){
+    const superUserCount = Object.keys(ADMIN_PROFILES).length;
+    let workspaceEmployeeCount = 0;
+    const wsCount = Object.keys(KCPStore.state.workspaces).length;
+    const pendingCount = Object.keys(KCPStore.state.invitations).length + Object.keys(KCPStore.state.signupRequests).length;
+
+    // Build unique set of employees (excluding superusers)
+    const uniqueEmployees = new Set();
+    Object.values(KCPStore.state.workspaces).forEach(ws => {
+        const team = ws?.data?.team || {};
+        Object.values(team).forEach(member => {
+            const email = member.email?.toLowerCase();
+            if (email && !Object.values(ADMIN_PROFILES).some(p => (typeof p === 'string' ? p : p.email).toLowerCase() === email)) {
+                uniqueEmployees.add(email);
+            }
+        });
+    });
+    workspaceEmployeeCount = uniqueEmployees.size;
+    
+    // Animate Dashboard Stats
+    document.getElementById('dash-stats').innerHTML=
+        statCard('fa-user-shield','Superusers',superUserCount,'Global Administrators','blue', "switchTab('admins')")+
+        statCard('fa-building','Workspaces',wsCount,'Active Sites','emerald', "switchTab('workspaces')")+
+        statCard('fa-users','Workspace Employees',workspaceEmployeeCount,'Non-Admin Users','amber', "switchTab('users')")+
+        statCard('fa-envelope','Inbound Requests',pendingCount,'Pending Actions','purple', "switchTab('invitations')");
+    
+    const heavy=document.getElementById('dash-heavy-workspaces');
+    const heavyWorkspaces = getHeavyWorkspaces();
+    if(!heavyWorkspaces.length){heavy.innerHTML='<p class="text-slate-500 text-[10px]">No data available</p>';}
+    else {
+        heavy.innerHTML=heavyWorkspaces.map(ws=>{
+            return`<div class="flex items-center justify-between p-3 rounded-xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.05] transition-all cursor-pointer group" onclick="showWsDetail('${ws.id}')">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-emerald-500/10 rounded-lg flex items-center justify-center text-emerald-500 group-hover:bg-emerald-500 group-hover:text-white transition-all">
+                        <i class="fa-solid fa-server text-[10px]"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold text-white">${ws.name}</p>
+                        <div class="flex items-center gap-2 opacity-60">
+                            <span class="text-[7px] uppercase font-black tracking-widest"><i class="fa-solid fa-users mr-1"></i>${ws.team}</span>
+                            <span class="text-[7px] uppercase font-black tracking-widest"><i class="fa-solid fa-boxes-stacked mr-1"></i>${ws.items}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="text-[10px] font-black text-emerald-400">${Math.round(ws.score)}</p>
+                    <p class="text-[6px] text-slate-600 uppercase font-black">Score</p>
+                </div>
+            </div>`
+        }).join('');
+    }
+
+    // Dashboard Pending Requests Alert
+    const requestCount = Object.keys(KCPStore.state.signupRequests).length;
+    if (requestCount > 0) {
+        let alertArea = document.getElementById('dash-alerts');
+        if (!alertArea) {
+            alertArea = document.createElement('div');
+            alertArea.id = 'dash-alerts';
+            const dashStats = document.getElementById('dash-stats');
+            if (dashStats && dashStats.parentElement) {
+                dashStats.parentElement.insertBefore(alertArea, dashStats.nextSibling);
+            }
+        }
+        alertArea.innerHTML = `
+            <div onclick="switchTab('invitations')" class="mb-4 p-4 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-between cursor-pointer hover:bg-blue-500/20 transition-all group">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center text-blue-400">
+                        <i class="fa-solid fa-bell animate-bounce"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-black text-white uppercase tracking-tight">${requestCount} Site Application(s) Pending</p>
+                        <p class="text-[9px] text-slate-500 uppercase font-bold tracking-widest">Click to review pending invitations</p>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-[10px] text-slate-500 group-hover:text-white"></i>
+            </div>
+        `;
+    } else {
+        document.getElementById('dash-alerts')?.remove();
+    }
+
+    // Chart.js Sparkline Rendering
+    setTimeout(() => {
+        const ctx = document.getElementById('dashboard-chart');
+        if (!ctx) return;
+        
+        // Generate last 7 days labels
+        const labels = [];
+        const dataPoints = [0, 0, 0, 0, 0, 0, 0];
+        const today = new Date();
+        today.setHours(0,0,0,0);
+        
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date(today);
+            d.setDate(d.getDate() - i);
+            labels.push(d.toLocaleDateString(undefined, { weekday: 'short' }));
+        }
+
+        // Aggregate signups (Users without explicit createdAt will be treated as old)
+        Object.values(KCPStore.state.users).forEach(u => {
+            if (u.createdAt) {
+                const createdDate = new Date(u.createdAt);
+                createdDate.setHours(0,0,0,0);
+                const diffTime = today - createdDate;
+                const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+                if (diffDays >= 0 && diffDays <= 6) {
+                    dataPoints[6 - diffDays]++;
+                }
+            }
+        });
+
+        if (window.dashboardChartInstance) window.dashboardChartInstance.destroy();
+        
+        window.dashboardChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'New Users',
+                    data: dataPoints,
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    borderWidth: 2,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#3b82f6',
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: {
+                        grid: { display: false, color: 'rgba(255,255,255,0.05)' },
+                        ticks: { color: '#94a3b8', font: { size: 10, family: "'Inter', sans-serif" } }
+                    },
+                    y: {
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        ticks: { display: false },
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }, 100);
+}
+
+function statCard(icon,label,value,sub,color,action){
+    const colors = {
+        blue: 'from-blue-500/20 to-blue-600/5',
+        emerald: 'from-emerald-500/20 to-emerald-600/5',
+        amber: 'from-amber-500/20 to-amber-600/5',
+        purple: 'from-purple-500/20 to-purple-600/5'
+    };
+    const actionAttr = action ? `onclick="${action}"` : '';
+    const cursorCls = action ? 'cursor-pointer hover:-translate-y-1' : '';
+    return `
+    <div ${actionAttr} class="stat-card group relative overflow-hidden transition-all duration-300 ${cursorCls}">
+        <div class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br ${colors[color]} -mr-12 -mt-12 rounded-full blur-2xl opacity-50 group-hover:opacity-100 transition-opacity"></div>
+        <div class="flex items-center justify-between mb-4 relative z-10">
+            <div class="w-12 h-12 rounded-2xl bg-${color}-500/10 flex items-center justify-center border border-${color}-500/20 shadow-inner group-hover:scale-110 transition-transform">
+                <i class="fa-solid ${icon} text-${color}-400 text-lg"></i>
+            </div>
+        </div>
+        <div class="relative z-10">
+            <h3 class="text-3xl font-black text-white tracking-tight animate-fade-in">${value}</h3>
+            <div class="flex items-center mt-1">
+                <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest">${label}</p>
+                <div class="mx-2 w-1 h-1 bg-slate-700 rounded-full"></div>
+                <p class="text-[9px] font-bold text-slate-600 uppercase tracking-tighter">${sub}</p>
+            </div>
+        </div>
+    </div>`;
+}
+
+function showInfo(title, text) {
+    openModal(`
+        <div class="space-y-6 text-center py-4">
+            <div class="w-16 h-16 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto border border-blue-500/30">
+                <i class="fa-solid fa-circle-info text-blue-400 text-2xl animate-pulse"></i>
+            </div>
+            <div class="space-y-2">
+                <h3 class="text-lg font-black uppercase tracking-widest text-white">${title}</h3>
+                <p class="text-xs text-slate-400 leading-relaxed max-w-[300px] mx-auto">${text}</p>
+            </div>
+            <button onclick="closeModal()" class="btn-primary px-8">Understood</button>
+        </div>
+    `);
+}
+
+// ─── Users ───
+function renderUsers(){
+    const q=(document.getElementById('user-search')?.value||'').trim();
+    const tbody=document.getElementById('users-tbody');
+    let html='';
+    
+    let list = Object.entries(KCPStore.state.users).filter(([e])=>!Object.values(ADMIN_PROFILES).some(p => (typeof p === 'string' ? p : p.email).toLowerCase() === e.toLowerCase())).map(([email, data]) => ({email, data}));
+    
+    if (q) {
+        if (window.Fuse) {
+            const fuse = new Fuse(list, { keys: ['email', 'data.uid'], threshold: 0.3 });
+            list = fuse.search(q).map(res => res.item);
+        } else {
+            const lq = q.toLowerCase();
+            list = list.filter(item => item.email.toLowerCase().includes(lq));
+        }
+    }
+    
+    list.forEach(({email, data})=>{
+        const wss=data.workspaces||{};
+        const wsInfo=Object.entries(wss).map(([wid,info])=>`<span class="text-[9px] opacity-60">${info.siteName||wid.slice(0,8)}</span>`).join(', ')||'<span class="text-slate-600 text-[9px]">None</span>';
+        const roles=[...new Set(Object.values(wss).map(i=>i.role||'member'))].map(r=>roleBadge(r)).join(' ')||roleBadge('none');
+        const safeEmail=email.replace(/'/g,"\\'");
+        html+=`<tr class="border-b border-white/[0.03] tbl-row text-[11px] group">
+            <td class="px-5 py-4">
+                <input type="checkbox" class="user-cb w-4 h-4 rounded border-white/20 bg-black/20 text-blue-500 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-blue-500" value="${safeEmail}" onchange="updateUserBulkState()">
+            </td>
+            <td class="px-5 py-4">
+                <div class="flex flex-col gap-1.5">
+                    <div class="flex items-center gap-3">
+                        <div class="relative">
+                            <div class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-slate-400 group-hover:bg-blue-500/20 group-hover:text-blue-400 transition-all">
+                                <i class="fa-solid fa-user text-[10px]"></i>
+                            </div>
+                            ${data.uid && KCPStore.state.presence[data.uid] && KCPStore.state.presence[data.uid].online ? 
+                                `<span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 border-2 border-[#0a0b10] rounded-full animate-pulse"></span>` : 
+                                `<span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-slate-600 border-2 border-[#0a0b10] rounded-full"></span>`}
+                        </div>
+                        <span class="font-bold text-slate-200">${email}</span>
+                    </div>
+                    ${data.uid ? `<div class="flex items-center gap-2 ml-11 opacity-50 hover:opacity-100 transition-opacity w-fit"><span class="text-[9px] font-mono tracking-widest text-slate-400">${data.uid}</span><button onclick="copyText('${data.uid}')" class="hover:text-amber-400 transition-colors" title="Copy UID"><i class="fa-solid fa-copy text-[10px]"></i></button></div>` : ''}
+                </div>
+            </td>
+            <td class="px-5 py-4">${wsInfo}</td>
+            <td class="px-5 py-4">${roles}</td>
+            <td class="px-5 py-4 text-right">
+                <div class="flex justify-end gap-2 opacity-60 group-hover:opacity-100 transition-opacity">
+                    <button onclick="showResetPassword('${safeEmail}')" class="btn-ghost !p-2" title="Reset PW"><i class="fa-solid fa-key"></i></button>
+                    <button onclick="showUserDetail('${safeEmail}')" class="btn-ghost !p-2" title="View/Edit"><i class="fa-solid fa-eye"></i></button>
+                </div>
+            </td></tr>`;
+    });
+    if(!html)html='<tr><td colspan="5" class="px-5 py-8 text-center text-slate-500 text-xs">No users found</td></tr>';
+    tbody.innerHTML=html;
+    updateUserBulkState();
+}
+
+// ─── Bulk Action Helpers ───
+function toggleAllUsers(checkbox) {
+    document.querySelectorAll('.user-cb').forEach(cb => { cb.checked = checkbox.checked; });
+    updateUserBulkState();
+}
+
+function updateUserBulkState() {
+    const selected = document.querySelectorAll('.user-cb:checked:not(:disabled)').length;
+    const btn = document.getElementById('users-bulk-btn');
+    if (!btn) return;
+    const span = btn.querySelector('span');
+    if (span) span.innerText = selected;
+    
+    if (selected > 0) {
+        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+    } else {
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
+    }
+}
+
+function getSelectedUsers() {
+    return Array.from(document.querySelectorAll('.user-cb:checked')).map(cb => cb.value);
+}
+
+function showBulkUserActions() {
+    const selected = getSelectedUsers();
+    if (selected.length === 0) return;
+
+    let wsOptions = `<option value="">Select a workspace...</option>`;
+    Object.entries(KCPStore.state.workspaces).forEach(([wsId, ws]) => {
+        wsOptions += `<option value="${wsId}">${ws?.data?.settings?.siteName || wsId}</option>`;
+    });
+
+    openModal(`
+        <div class="space-y-6">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 bg-blue-500/20 text-blue-400 rounded-xl flex items-center justify-center">
+                    <i class="fa-solid fa-layer-group"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-black text-white uppercase tracking-tight">Bulk Actions</h2>
+                    <p class="text-[10px] text-slate-500 uppercase tracking-widest font-black">${selected.length} Users Selected</p>
+                </div>
+            </div>
+
+            <div class="glass p-5 space-y-4">
+                <h3 class="text-xs font-black uppercase tracking-widest text-slate-400">Add to Workspace</h3>
+                <select id="bulk-ws-target" class="w-full text-xs">
+                    ${wsOptions}
+                </select>
+                <select id="bulk-ws-role" class="w-full text-xs">
+                    <option value="member">Member</option>
+                    <option value="admin">Admin</option>
+                    <option value="owner">Owner</option>
+                    <option value="storeman">Storeman</option>
+                    <option value="prep">Prep</option>
+                    <option value="stocktaker">Stocktaker</option>
+                    <option value="stocktracker">Stocktracker</option>
+                </select>
+                <button onclick="executeBulkAddToWorkspace()" class="btn-primary w-full text-xs font-bold py-2"><i class="fa-solid fa-user-plus mr-2"></i>Add Selected to Workspace</button>
+            </div>
+
+            <div class="flex gap-3 justify-end mt-6">
+                <button onclick="closeModal()" class="btn-ghost">Cancel</button>
+            </div>
+        </div>
+    `);
+}
+
+async function executeBulkAddToWorkspace() {
+    const wsId = document.getElementById('bulk-ws-target').value;
+    const role = document.getElementById('bulk-ws-role').value;
+    if (!wsId || !role) { showToast("Select workspace and role", "error"); return; }
+    
+    const selectedEmails = getSelectedUsers();
+    closeModal();
+    showSync(`Assigning ${selectedEmails.length} Users to Workspace...`);
+    let successCount = 0;
+    
+    for (const email of selectedEmails) {
+        try {
+            const data = KCPStore.state.users[email];
+            if (!data) continue;
+            
+            // USE UID AS PRIMARY KEY IF AVAILABLE
+            const userKey = data.uid || email.replace(/\./g, '_').toLowerCase();
+            
+            // Add to workspace team
+            await fbDb.ref(`workspaces/${wsId}/data/team/${userKey}`).update({
+                uid: data.uid || null,
+                role: role,
+                email: email, // Always store email inside for recovery/search
+                name: data.name || email.split('@')[0],
+                addedAt: firebase.database.ServerValue.TIMESTAMP
+            });
+
+            // Add to user profile
+            if (data.uid) {
+                await fbDb.ref(`users/${data.uid}/profile/workspaces/${wsId}`).update({
+                    role: role,
+                    siteName: KCPStore.state.workspaces[wsId]?.data?.settings?.siteName || wsId
+                });
+            }
+            successCount++;
+        } catch(e) { console.error("Bulk add failed for", email, e); }
+    }
+    
+    hideSync();
+    showToast(`Successfully added ${successCount} users to workspace`, "success");
+    logAuditAction('BULK_ADD_USERS', wsId, { count: successCount, role });
+    loadAllData();
+}
+
+function roleBadge(role){
+    const map={
+        admin:'badge-admin',
+        member:'badge-member',
+        stocktaker:'badge-stocktaker',
+        stocktracker:'badge-stocktracker',
+        owner:'badge-owner',
+        storeman:'badge-stocktaker',
+        prep:'badge-stocktracker'
+    };
+    const standard = ['admin','member','stocktaker','stocktracker','owner','storeman','prep','none'];
+    const isCustom = !standard.includes(role);
+    const cls = isCustom ? 'bg-slate-700/50 text-slate-300 border border-slate-600' : (map[role]||'badge-member');
+    return `<span class="badge ${cls}">${role}${isCustom ? ' <i class="fa-solid fa-wand-magic-sparkles opacity-50" title="Custom Role"></i>' : ''}</span>`;
+}
+
+// ─── Workspaces ───
+function renderWorkspaces(){
+    const q=(document.getElementById('ws-search')?.value||'').trim();
+    const grid=document.getElementById('ws-grid');
+    let html='';
+    
+    let list = Object.entries(KCPStore.state.workspaces).map(([wsId, ws]) => ({wsId, ws}));
+    
+    if (q) {
+        if (window.Fuse) {
+            const fuse = new Fuse(list, { keys: ['wsId', 'ws.data.settings.siteName'], threshold: 0.3 });
+            list = fuse.search(q).map(res => res.item);
+        } else {
+            const lq = q.toLowerCase();
+            list = list.filter(item => {
+                const siteName = item.ws?.data?.settings?.siteName || '';
+                return item.wsId.toLowerCase().includes(lq) || siteName.toLowerCase().includes(lq);
+            });
+        }
+    }
+    
+    list.forEach(({wsId, ws})=>{
+        const settings=ws?.data?.settings||{};const siteName=settings.siteName||'Unnamed Site';
+        const team=ws?.data?.team||{};
+        
+        // Filter out superusers and deduplicate by email
+        const uniqueTeam = {};
+        Object.values(team).forEach(m => {
+            const email = (m.email || '').toLowerCase();
+            if (email && !Object.values(ADMIN_PROFILES).some(p => (typeof p === 'string' ? p : p.email).toLowerCase() === email)) {
+                uniqueTeam[email] = m;
+            }
+        });
+        const teamCount = Object.keys(uniqueTeam).length;
+
+        const ings=ws?.data?.ingredients||{};const ingCount=Object.keys(ings).length;
+        
+        html+=`
+        <div class="glass-card p-6 space-y-4 cursor-pointer group" onclick="showWsDetail('${wsId}')">
+            <div class="flex items-center justify-between">
+                <div class="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center border border-blue-500/20 group-hover:bg-blue-500 group-hover:border-blue-500 group-hover:text-white transition-all text-blue-400">
+                    <i class="fa-solid fa-building text-lg"></i>
+                </div>
+                <span class="badge badge-admin">
+                    <i class="fa-solid fa-users opacity-60"></i> ${teamCount}
+                </span>
+            </div>
+            <div>
+                <h4 class="text-sm font-black text-white group-hover:text-blue-400 transition-colors">${siteName}</h4>
+                <div class="flex items-center gap-2 mt-1 opacity-60 hover:opacity-100 transition-opacity w-fit" onclick="event.stopPropagation()">
+                    <p class="text-[8px] text-slate-500 font-mono uppercase tracking-widest">${wsId}</p>
+                    <button onclick="copyText('${wsId}')" class="text-slate-500 hover:text-amber-400 transition-colors" title="Copy Workspace ID"><i class="fa-solid fa-copy text-[10px]"></i></button>
+                </div>
+            </div>
+            <div class="flex items-center gap-4 pt-2 border-t border-white/5">
+                <div class="flex items-center gap-1.5 text-[9px] text-slate-400 font-bold uppercase tracking-tighter">
+                    <i class="fa-solid fa-boxes-stacked opacity-50"></i> ${ingCount} Items
+                </div>
+                <div class="flex items-center gap-1.5 text-[9px] text-slate-400 font-bold uppercase tracking-tighter">
+                    <i class="fa-solid fa-percent opacity-50"></i> ${settings.vatRate||0}% Tax
+                </div>
+            </div>
+        </div>`;
+    });
+    if(!html)html='<p class="text-slate-500 text-xs col-span-3 text-center py-8">No workspaces found</p>';
+    grid.innerHTML=html;
+}
+
+// ─── State Management (Store) ───
+class Store {
+    constructor() {
+        this.state = {
+            workspaces: {},
+            users: {},
+            invitations: {},
+            signupRequests: {},
+            admins: {},
+            presence: {}
+        };
+        this.subscribers = [];
+    }
+
+    setState(key, value) {
+        this.state[key] = value;
+        this.notify();
+    }
+
+    updateItem(key, id, data) {
+        this.state[key][id] = data;
+        this.notify();
+    }
+
+    removeItem(key, id) {
+        delete this.state[key][id];
+        this.notify();
+    }
+
+    subscribe(callback) {
+        this.subscribers.push(callback);
+        return () => {
+            this.subscribers = this.subscribers.filter(s => s !== callback);
+        };
+    }
+
+    notify() {
+        // Sync global legacy objects for backward compatibility during transition
+        allWorkspaces = this.state.workspaces;
+        allUsers = this.state.users;
+        allInvitations = this.state.invitations;
+        allSignupRequests = this.state.signupRequests;
+        userPresence = this.state.presence;
+        
+        this.subscribers.forEach(cb => cb(this.state));
+    }
+}
+
+const KCPStore = new Store();
+
+// Initialize UI subscriptions
+KCPStore.subscribe((state) => {
+    // Determine which views to refresh based on active tab or just refresh all if lightweight
+    // For now, full refresh of visible components
+    if (document.getElementById('view-users').classList.contains('active')) renderUsers();
+    if (document.getElementById('view-workspaces').classList.contains('active')) renderWorkspaces();
+    if (document.getElementById('view-dashboard').classList.contains('active')) renderDashboard();
+    if (document.getElementById('view-invitations') && document.getElementById('view-invitations').classList.contains('active')) renderInvitations();
+    if (document.getElementById('view-logs').classList.contains('active')) renderAuditLogs();
+    // Always render invitations if the tools view is active too (since it has a link)
+    if (document.getElementById('view-tools').classList.contains('active')) renderInvitations();
+});
+
+// ─── Audit Logs ───
+let auditLogs = [];
+async function fetchAuditLogs() {
+    showSync("Loading Audit Trail...");
+    try {
+        // Increased limit for detailed exports and range filtering
+        const snap = await fbDb.ref('systemLogs').limitToLast(2000).once('value');
+        const data = snap.val() || {};
+        auditLogs = Object.values(data).sort((a,b) => b.timestamp.localeCompare(a.timestamp));
+        renderAuditLogs();
+    } catch(e) { console.error("Log fetch failed", e); }
+    hideSync();
+}
+
+function renderAuditLogs() {
+    const tbody = document.getElementById('logs-tbody');
+    if(!tbody) return;
+    
+    const q = (document.getElementById('log-search')?.value || '').toLowerCase();
+    const dateStart = document.getElementById('log-date-start')?.value;
+    const dateEnd = document.getElementById('log-date-end')?.value;
+    
+    const filtered = auditLogs.filter(log => {
+        // 1. Search Filter
+        const matchesSearch = !q || 
+            log.adminEmail?.toLowerCase().includes(q) || 
+            log.actionType?.toLowerCase().includes(q) || 
+            log.targetId?.toLowerCase().includes(q) ||
+            JSON.stringify(log.details || '').toLowerCase().includes(q);
+        
+        if(!matchesSearch) return false;
+
+        // 2. Date Range Filter
+        if(dateStart || dateEnd) {
+            const logDate = log.timestamp.split('T')[0]; // assuming ISO string
+            if(dateStart && logDate < dateStart) return false;
+            if(dateEnd && logDate > dateEnd) return false;
+        }
+
+        return true;
+    });
+
+    // Store for export
+    window._filteredLogs = filtered;
+
+    // Pagination
+    const totalPages = Math.ceil(filtered.length / AUDIT_LOGS_PER_PAGE) || 1;
+    if (auditLogPage >= totalPages) auditLogPage = totalPages - 1;
+    if (auditLogPage < 0) auditLogPage = 0;
+    const start = auditLogPage * AUDIT_LOGS_PER_PAGE;
+    const paged = filtered.slice(start, start + AUDIT_LOGS_PER_PAGE);
+
+    tbody.innerHTML = paged.map(l => {
+        const date = new Date(l.timestamp).toLocaleString();
+        const details = JSON.stringify(l.details).replace(/"/g, '').replace(/{|}/g, '').replace(/,/g, ', ');
+        
+        const actionTypeClean = (l.actionType || '').toLowerCase();
+        let actionColor = 'text-white';
+        if(actionTypeClean.includes('delete') || actionTypeClean.includes('remove')) actionColor = 'text-red-400';
+        if(actionTypeClean.includes('approve') || actionTypeClean.includes('add')) actionColor = 'text-emerald-400';
+
+        return `
+            <tr class="border-b border-white/5 hover:bg-white/[0.02] transition-all tbl-row">
+                <td class="px-5 py-4 text-[10px] font-mono text-slate-500">${date}</td>
+                <td class="px-5 py-4">
+                    <p class="text-[10px] font-bold text-white">${l.adminEmail}</p>
+                    <p class="text-[7px] text-slate-600 font-mono tracking-tighter">${l.adminUid}</p>
+                </td>
+                <td class="px-5 py-4">
+                    <span class="text-[9px] font-black uppercase tracking-widest ${actionColor}">${(l.actionType || '').replace(/_/g, ' ')}</span>
+                </td>
+                <td class="px-5 py-4 text-[10px] font-bold text-slate-400">${l.targetId || '-'}</td>
+                <td class="px-5 py-4 text-right">
+                    <p class="text-[9px] text-slate-500 italic max-w-xs truncate ml-auto">${details}</p>
+                </td>
+            </tr>
+        `;
+    }).join('') || '<tr><td colspan="5" class="py-12 text-center text-slate-600 text-xs italic">No logs found matching criteria</td></tr>';
+
+    // Pagination controls
+    let paginationEl = document.getElementById('audit-log-pagination');
+    if (!paginationEl) {
+        paginationEl = document.createElement('div');
+        paginationEl.id = 'audit-log-pagination';
+        paginationEl.className = 'flex items-center justify-between px-5 py-3 border-t border-white/5';
+        tbody.closest('.glass')?.appendChild(paginationEl);
+    }
+    paginationEl.innerHTML = `
+        <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">
+            Showing ${filtered.length ? start + 1 : 0}-${Math.min(start + AUDIT_LOGS_PER_PAGE, filtered.length)} of ${filtered.length}
+        </span>
+        <div class="flex items-center gap-2">
+            <button onclick="changeAuditLogPage(-1)" class="btn-ghost text-[10px] px-3 py-1 ${auditLogPage === 0 ? 'opacity-30 cursor-not-allowed' : ''}" ${auditLogPage === 0 ? 'disabled' : ''}>← Prev</button>
+            <span class="text-[10px] text-slate-400 font-black">${auditLogPage + 1} / ${totalPages}</span>
+            <button onclick="changeAuditLogPage(1)" class="btn-ghost text-[10px] px-3 py-1 ${auditLogPage >= totalPages - 1 ? 'opacity-30 cursor-not-allowed' : ''}" ${auditLogPage >= totalPages - 1 ? 'disabled' : ''}>Next →</button>
+        </div>
+    `;
+}
+
+function exportAuditLogsToExcel() {
+    const logs = window._filteredLogs || auditLogs;
+    if(!logs || logs.length === 0) { showToast("No logs to export", "error"); return; }
+    
+    try {
+        const data = logs.map(l => ({
+            'Date & Time': new Date(l.timestamp).toLocaleString(),
+            'ISO Timestamp': l.timestamp,
+            'Admin Email': l.adminEmail || '',
+            'Admin UID': l.adminUid || '',
+            'Action': (l.actionType || '').replace(/_/g, ' '),
+            'Target': l.targetId || '',
+            'Details': JSON.stringify(l.details || {})
+        }));
+
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "KCP Audit Logs");
+        
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+        XLSX.writeFile(wb, `KCP_Audit_Logs_${timestamp}.xlsx`);
+        showToast("Audit logs exported to Excel successfully");
+    } catch(e) {
+        console.error(e);
+        showToast("Export failed: " + e.message, "error");
+    }
+}
+
+// ─── Audit Logging ───
+async function logAuditAction(actionType, targetId, details = {}) {
+    try {
+        const admin = fbAuth.currentUser;
+        if (!admin) return;
+        
+        const timestamp = new Date().toISOString();
+        const logEntry = {
+            timestamp,
+            adminEmail: admin.email,
+            adminUid: admin.uid,
+            actionType, 
+            targetId,  
+            details    
+        };
+        
+        await fbDb.ref('systemLogs').push(logEntry);
+    } catch (e) {
+        console.error("Failed to log audit action:", e);
+    }
+}
+
+// ─── Invitations ───
+function renderInvitations(){
+    const list=document.getElementById('invitations-list');
+    const q = (document.getElementById('invitation-search')?.value || '').toLowerCase().trim();
+    
+    let html = '';
+    
+    // 1. Site Registration Applications
+    const signupEntries = Object.entries(allSignupRequests).filter(([key, req]) => {
+        if (!q) return true;
+        return req.email.toLowerCase().includes(q) || req.siteName.toLowerCase().includes(q);
+    });
+
+    if (signupEntries.length > 0) {
+        html += `<h4 class="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-3 flex items-center gap-2 lg:col-span-3">
+            <i class="fa-solid fa-building-circle-check"></i> Site Registration Applications (${signupEntries.length})
+        </h4>`;
+        html += signupEntries.map(([emailKey, req]) => `
+            <div class="flex items-center justify-between p-4 rounded-2xl bg-blue-500/5 border border-blue-500/10 mb-2 group hover:bg-blue-500/10 transition-all">
+                <div class="flex-1">
+                    <p class="text-xs font-bold text-white">${req.siteName}</p>
+                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest mt-1">${req.email}</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="approveSiteRequest('${emailKey}')" class="w-9 h-9 flex items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all" title="Approve">
+                        <i class="fa-solid fa-check"></i>
+                    </button>
+                    <button onclick="rejectSiteRequest('${emailKey}')" class="w-9 h-9 flex items-center justify-center rounded-xl bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all" title="Reject">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // 2. Traditional Invitations
+    const invEntries = Object.entries(allInvitations).filter(([key, inv]) => {
+        if (!q) return true;
+        const email = key.replace(/_/g,'.').toLowerCase();
+        const site = (inv.siteName || inv.workspaceId || '').toLowerCase();
+        return email.includes(q) || site.includes(q);
+    });
+
+    if(invEntries.length){
+        html += `<h4 class="text-[10px] font-black text-purple-400 uppercase tracking-widest mt-6 mb-3 flex items-center gap-2 lg:col-span-3">
+            <i class="fa-solid fa-envelope"></i> Team Member Invitations (${invEntries.length})
+        </h4>`;
+        html += invEntries.map(([key,inv])=>`<div class="flex items-center justify-between p-3 rounded-xl bg-white/[.02] border border-white/5 mb-2 hover:bg-white/[.05] transition-all">
+            <div><p class="text-xs font-bold">${key.replace(/_/g,'.')}</p><p class="text-[9px] text-slate-500">→ ${inv.siteName||inv.workspaceId||'Unknown'}</p></div>
+            <button onclick="deleteInvitation('${key}')" class="btn-danger text-[8px]"><i class="fa-solid fa-trash"></i></button>
+        </div>`).join('');
+    }
+
+    if (!html) {
+        list.innerHTML='<p class="text-slate-500 text-[10px] text-center py-8">No pending requests or invitations</p>';
+    } else {
+        list.innerHTML = html;
+    }
+}
+
+async function approveSiteRequest(emailKey) {
+    const req = allSignupRequests[emailKey];
+    if (!req) return;
+    const email = req.email.toLowerCase();
+    logAuditAction('APPROVE_SITE_REGISTRATION', email, { site: req.siteName });
+    const siteName = req.siteName;
+    
+    // 1. Generate Workspace ID
+    const wsId = 'WS-' + slugify(siteName) + '-' + Math.random().toString(36).substr(2, 4);
+    
+    showSync("Initializing Workspace...");
+    try {
+        // Attempt to find existing user UID for pre-authorization
+        const existingUser = allUsers[email.toLowerCase()] || allUsers[email];
+        const userUid = req.uid || existingUser?.uid || null;
+
+        // Determine the key to use for the team entry (UID if available, else emailKey)
+        const teamEntryKey = userUid || emailKey;
+
+        // 2. Create Workspace Settings
+        await fbDb.ref(`workspaces/${wsId}/data/settings`).set({
+            siteName: siteName,
+            vatRate: 15,
+            tradingTime: '23:59',
+            uiScale: 'normal',
+            approvedAt: new Date().toISOString(),
+            approvedBy: fbAuth.currentUser.email
+        });
+
+        // 3. Pre-authorize user in Team (Critical for first login permission)
+        const displayFirstName = req.firstName || email.split('@')[0];
+        const displaySurname = req.surname || '';
+        await fbDb.ref(`workspaces/${wsId}/data/team/${teamEntryKey}`).set({
+            email: email.toLowerCase(),
+            role: 'owner',
+            firstName: displayFirstName,
+            surname: displaySurname,
+            name: `${displayFirstName} ${displaySurname}`.trim(),
+            uid: userUid,
+            createdAt: new Date().toISOString(),
+            invitedBy: 'Admin Approval'
+        });
+
+        // 4. Create Invitation record
+        // This links the email to the new workspace and site name
+        await fbDb.ref(`invitations/${emailKey}`).set({
+            email: email.toLowerCase(),
+            siteName: siteName,
+            workspaceId: wsId,
+            role: 'owner',
+            uid: userUid,
+            invitedBy: 'Admin Approval (' + fbAuth.currentUser.email + ')',
+            timestamp: new Date().toISOString()
+        });
+
+        // 4. Remove the signup request
+        await fbDb.ref(`signupRequests/${emailKey}`).remove();
+        
+        showToast("Site approved and invitation sent!");
+        loadAllData();
+    } catch (e) {
+        console.error("Approval failed:", e);
+        showToast("Error: " + e.message);
+    } finally {
+        hideSync();
+    }
+}
+
+async function rejectSiteRequest(emailKey) {
+    const req = allSignupRequests[emailKey];
+    if (req) logAuditAction('REJECT_SITE_REGISTRATION', req.email, { site: req.siteName });
+    await fbDb.ref(`signupRequests/${emailKey}`).remove();
+    delete allSignupRequests[emailKey];
+    KCPStore.setState('signupRequests', { ...allSignupRequests });
+    showToast('Registration request rejected');
+    renderInvitations();
+    renderDashboard();
+}
+
+async function executeRejectSiteRequest(emailKey) {
+    showSync("Rejecting Request...");
+    try {
+        await fbDb.ref(`signupRequests/${emailKey}`).remove();
+        showToast("Request Rejected.");
+        loadAllData();
+        closeModal();
+    } catch (e) {
+        console.error("Rejection failed:", e);
+        showToast("Error: " + e.message);
+    } finally {
+        hideSync();
+    }
+}
+
+async function deleteInvitation(key){
+    const email = key.replace(/_/g,'.');
+    openModal(`
+        <div class="text-center space-y-4">
+            <div class="w-12 h-12 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-2 border border-red-500/20">
+                <i class="fa-solid fa-envelope-circle-check text-xl text-red-500"></i>
+            </div>
+            <h3 class="text-base font-black uppercase tracking-widest text-white">Delete Invitation</h3>
+            <p class="text-[10px] text-slate-400">
+                Delete invitation for <span class="text-white font-bold">${email}</span>?
+            </p>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeModal()" class="flex-1 btn-ghost py-2 text-[9px] font-black uppercase">Cancel</button>
+                <button onclick="executeDeleteInvitation('${key}')" class="flex-1 btn-danger py-2 text-[9px] font-black uppercase">Delete</button>
+            </div>
+        </div>
+    `);
+}
+
+async function executeDeleteInvitation(key) {
+    const inv = allInvitations[key];
+    await fbDb.ref('invitations/'+key).remove();
+    logAuditAction('DELETE_INVITATION', key, { site: inv?.siteName || inv?.workspaceId });
+    delete allInvitations[key];
+    renderInvitations();
+    closeModal();
+    showToast('Invitation deleted');
+}
+
+// ─── User Detail Modal ───
+// ─── User Detail Modal ───
+function showUserDetail(email){
+    const u=allUsers[email];if(!u)return;
+    const wss=u.workspaces||{};
+    const emailKey=email.replace(/\./g,'_').toLowerCase();
+    
+    // Attempt to grab a name if we have it from team array (it might be in any ws, just grab first found)
+    let bestName = '', bestSurname = '';
+    for (const wsId of Object.keys(wss)) {
+        const teamInfo = allWorkspaces[wsId]?.data?.team?.[emailKey];
+        if (teamInfo && (teamInfo.name || teamInfo.surname)) {
+            bestName = teamInfo.name || '';
+            bestSurname = teamInfo.surname || '';
+            break;
+        }
+    }
+
+    let wsHtml=Object.entries(wss).map(([wid,info])=>{
+        const safeEmail=email.replace(/'/g,"\\'");
+        const wsData = allWorkspaces[wid]?.data || {};
+        const customRoles = wsData.customRoles || [];
+        const baseRoles = ['owner','admin','member','storeman','prep','stocktaker','stocktracker'];
+        // Merge base roles with any custom roles defined in this workspace
+        const allRoles = [...new Set([...baseRoles, ...customRoles.map(r => r.name)])];
+
+        return`<div class="flex items-center justify-between p-3 rounded-xl bg-white/[.03] border border-white/5">
+        <div><p class="text-xs font-bold">${info.siteName||wid.slice(0,8)}</p><p class="text-[8px] text-slate-500 font-mono">${wid}</p></div>
+        <div class="flex items-center gap-2">
+            <select onchange="updateRole('${safeEmail}','${wid}',this.value)" class="text-[9px] py-1 px-2 rounded-lg bg-slate-800 text-white outline-none">
+                ${allRoles.map(r=>`<option value="${r}" ${info.role===r?'selected':''}>${r}</option>`).join('')}
+            </select>
+            <button onclick="removeUserFromWs('${safeEmail}','${wid}')" class="btn-danger text-[8px]" title="Remove"><i class="fa-solid fa-times"></i></button>
+        </div>
+    </div>`}).join('')||'<p class="text-slate-500 text-[10px]">No workspaces</p>';
+    
+    // Workspace Add Selector
+    const allWsOptions = Object.entries(allWorkspaces)
+        .filter(([wid, _]) => !wss[wid]) // only workspaces they aren't already in
+        .map(([wid, info]) => `<option value="${wid}">${info?.data?.settings?.siteName || wid}</option>`)
+        .join('');
+
+    const safeEmail=email.replace(/'/g,"\\'");
+    openModal(`
+        <div class="flex items-center justify-between border-b border-white/5 pb-4 mb-4">
+            <h3 class="text-xl font-black uppercase tracking-widest text-white">${email}</h3>
+        </div>
+        
+        <div class="space-y-4">
+            <div>
+                <h4 class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-2">Personal Details</h4>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="edit-user-name" placeholder="First Name" value="${bestName}" class="w-full text-xs">
+                    <input type="text" id="edit-user-surname" placeholder="Surname" value="${bestSurname}" class="w-full text-xs">
+                </div>
+                <button onclick="updateUserDetails('${safeEmail}')" class="btn-primary w-full mt-2 text-xs py-2">Save Details</button>
+            </div>
+
+            <div>
+                <h4 class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-2 mt-4">Workspaces & Roles</h4>
+                <div class="space-y-2 max-h-40 overflow-y-auto">${wsHtml}</div>
+                
+                ${allWsOptions ? `
+                <div class="mt-3 flex flex-col gap-2">
+                    <div class="flex gap-2">
+                        <select id="add-ws-select" class="flex-1 text-xs py-2 px-3 rounded-lg bg-slate-800 text-white outline-none border border-white/10">
+                            <option value="">-- Select Workspace --</option>
+                            ${allWsOptions}
+                        </select>
+                        <select id="add-ws-role" class="w-32 text-xs py-2 px-3 rounded-lg bg-slate-800 text-white outline-none border border-white/10">
+                            <option value="member">Member</option>
+                            <option value="admin">Admin</option>
+                            <option value="owner">Owner</option>
+                            <option value="storeman">Storeman</option>
+                            <option value="prep">Prep</option>
+                            <option value="stocktaker">Stocktaker</option>
+                            <option value="stocktracker">Stocktracker</option>
+                        </select>
+                    </div>
+                    <button onclick="addUserToWs('${safeEmail}')" class="btn-primary w-full text-xs font-black uppercase py-2">Add to Workspace</button>
+                </div>
+                ` : ''}
+            </div>
+            
+            <div class="pt-4 border-t border-white/5 mt-4">
+                <button onclick="showResetPassword('${safeEmail}')" class="btn-ghost w-full text-center hover:bg-white/10 transition-colors"><i class="fa-solid fa-key mr-2"></i>Send Password Reset Email</button>
+            </div>
+        </div>`);
+}
+
+async function updateUserDetails(email) {
+    const name = document.getElementById('edit-user-name').value?.trim();
+    const surname = document.getElementById('edit-user-surname').value?.trim();
+    const u = allUsers[email];
+    if (!u) return;
+    
+    // Determine the key to use for the team entry (UID if available, else emailKey)
+    const emailKey = email.replace(/\./g, '_').toLowerCase();
+    const teamEntryKey = u.uid || emailKey;
+
+    try {
+        // Update name in every workspace team they are part of
+        const promises = Object.keys(u.workspaces).map(wsId => 
+            fbDb.ref(`workspaces/${wsId}/data/team/${teamEntryKey}`).update({ name, surname })
+        );
+        await Promise.all(promises);
+        
+        // Try updating profile if we have UID
+        if (u.uid) {
+            try { 
+                await fbDb.ref(`users/${u.uid}/profile`).update({ firstName: name, lastName: surname });
+            } catch(e){}
+        }
+        showToast('User details updated successfully');
+        logAuditAction('UPDATE_USER_DETAILS', email, { name, surname });
+        loadAllData(); // reload memory
+    } catch(e) {
+        showToast('Error updating details: ' + e.message, 'error');
+    }
+}
+
+async function addUserToWs(email) {
+    const wsId = document.getElementById('add-ws-select').value;
+    const role = document.getElementById('add-ws-role').value || 'member';
+    if(!wsId) return;
+    
+    const u = allUsers[email];
+    const emailKey = email.replace(/\./g, '_').toLowerCase();
+    const teamEntryKey = u?.uid || emailKey; // Use UID if available, else emailKey
+    
+    // Default name
+    const teamInfo = {
+        email: email,
+        role: role,
+        uid: u?.uid || null,
+        name: email.split('@')[0],
+        surname: '',
+        createdAt: new Date().toISOString()
+    };
+
+    try {
+        await fbDb.ref(`workspaces/${wsId}/data/team/${teamEntryKey}`).set(teamInfo);
+        logAuditAction('ADD_USER_TO_WS', email, { wsId, role });
+        if (u?.uid) {
+            try {
+                await fbDb.ref(`users/${u.uid}/profile/workspaces/${wsId}`).set({
+                    role: role,
+                    siteName: allWorkspaces[wsId]?.data?.settings?.siteName || wsId,
+                    lastModified: new Date().toISOString(),
+                    invitedBy: 'admin_console'
+                });
+            } catch(e){}
+        }
+        showToast(`Added ${email} to workspace`);
+        loadAllData();
+        setTimeout(() => showUserDetail(email), 1000); 
+    } catch(e) {
+        showToast('Error adding to workspace: ' + e.message, 'error');
+    }
+}
+
+async function updateRole(email,wsId,newRole){
+    const emailKey=email.replace(/\./g,'_').toLowerCase();
+    const oldRole = allUsers[email]?.workspaces?.[wsId]?.role || 'unknown';
+    // Update workspace team node
+    await fbDb.ref(`workspaces/${wsId}/data/team/${emailKey}/role`).set(newRole);
+    logAuditAction('ROLE_CHANGE', email, { wsId, oldRole, newRole });
+    // Update user profile if we have their UID
+    const u=allUsers[email];
+    if(u?.uid){try{await fbDb.ref(`users/${u.uid}/profile/workspaces/${wsId}/role`).set(newRole)}catch(e){console.warn('Could not update user profile role',e)}}
+    if(allUsers[email])allUsers[email].workspaces[wsId].role=newRole;
+    showToast('Role updated to '+newRole);renderUsers();
+}
+
+async function removeUserFromWs(email,wsId){
+    openModal(`
+        <div class="text-center space-y-4">
+            <div class="w-12 h-12 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-2 border border-red-500/20">
+                <i class="fa-solid fa-user-xmark text-xl text-red-500"></i>
+            </div>
+            <h3 class="text-base font-black uppercase tracking-widest text-white">Remove User</h3>
+            <p class="text-[10px] text-slate-400">
+                Remove <span class="text-white font-bold">${email}</span> from this workspace?
+            </p>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeModal()" class="flex-1 btn-ghost py-2 text-[9px] font-black uppercase">Cancel</button>
+                <button onclick="executeRemoveUserFromWs('${email}','${wsId}')" class="flex-1 btn-danger py-2 text-[9px] font-black uppercase">Remove</button>
+            </div>
+        </div>
+    `);
+}
+
+async function executeRemoveUserFromWs(email, wsId) {
+    const u = allUsers[email];
+    const emailLower = email.toLowerCase();
+    
+    // 1. Scrub Workspace Team: Remove all keys matching this user (email or UID)
+    const ws = KCPStore.state.workspaces[wsId];
+    if (ws?.data?.team) {
+        const team = ws.data.team;
+        const keysToRemove = Object.entries(team)
+            .filter(([ek, info]) => {
+                const infoEmail = (info.email || info.userEmail || '').toLowerCase();
+                const keyEmail = ek.includes('_') ? ek.replace(/_/g,'.').toLowerCase() : '';
+                const isMatch = infoEmail === emailLower || keyEmail === emailLower || (u?.uid && info.uid === u.uid);
+                return isMatch;
+            })
+            .map(([ek]) => ek);
+        
+        for (const key of keysToRemove) {
+            await fbDb.ref(`workspaces/${wsId}/data/team/${key}`).remove().catch(()=>{});
+        }
+    }
+
+    logAuditAction('REMOVE_USER_FROM_WS', email, { wsId });
+    if(u?.uid){try{await fbDb.ref(`users/${u.uid}/profile/workspaces/${wsId}`).remove()}catch(e){console.warn('Could not update user profile',e)}}
+    if(allUsers[email]?.workspaces)delete allUsers[email].workspaces[wsId];
+    closeModal();showToast('User removed from workspace');renderUsers();renderWorkspaces();loadAllData();
+}
+
+// ─── Password Reset ───
+function showResetPassword(email){
+    openModal(`<h3 class="text-sm font-black uppercase tracking-widest">Reset Password</h3>
+        <p class="text-[10px] text-slate-400 mt-1">Send a password reset email to:</p>
+        <div class="p-3 rounded-xl bg-white/[.03] border border-white/5 mt-3"><p class="text-xs font-bold">${email}</p></div>
+        <button onclick="doResetPassword('${email}')" class="btn-primary w-full mt-4"><i class="fa-solid fa-paper-plane mr-2"></i>Send Reset Email</button>`);
+}
+
+async function doResetPassword(email){
+    try{
+        await fbAuth.sendPasswordResetEmail(email);
+        logAuditAction('PASSWORD_RESET', email);
+        closeModal();
+        showToast('Password reset email sent to '+email);
+    } catch(e){alert('Error: '+e.message)}
+}
+
+// ─── Workspace Detail Modal ───
+function showWsDetail(wsId){
+    const ws=allWorkspaces[wsId];if(!ws)return;
+    const s=ws.data?.settings||{};const team=ws.data?.team||{};const ings=ws.data?.ingredients||{};
+    // Filter out superusers and deduplicate team roster by email
+    const uniqueTeam = {};
+    Object.entries(team).forEach(([ek, t]) => {
+        const email = (t.email || ek.replace(/_/g,'.')).toLowerCase();
+        if (email && !Object.values(ADMIN_PROFILES).some(p => (typeof p === 'string' ? p : p.email).toLowerCase() === email)) {
+            // Favor entries that have a UID if multiple exist
+            if (!uniqueTeam[email] || (!uniqueTeam[email].uid && t.uid)) {
+                uniqueTeam[email] = { ...t, email, originalKey: ek };
+            }
+        }
+    });
+
+    const teamEntries = Object.values(uniqueTeam);
+    const teamHtml=teamEntries.map(t=>{
+        return `<div class="flex items-center justify-between p-2.5 rounded-xl bg-white/[.02] border border-white/5 hover:bg-white/[0.04] transition-colors">
+            <div class="flex flex-col">
+                <span class="text-[10px] font-bold text-slate-200">${t.email}</span>
+                <span class="text-[8px] text-slate-500 font-mono tracking-tighter">${t.uid || 'No UID'}</span>
+            </div>
+            <div class="flex items-center gap-3">
+                ${roleBadge(t.role||'member')}
+                <button onclick="removeUserFromWs('${t.email}','${wsId}')" class="w-7 h-7 flex items-center justify-center rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all" title="Remove User">
+                    <i class="fa-solid fa-user-xmark text-[10px]"></i>
+                </button>
+            </div>
+        </div>`;
+    }).join('')||'<p class="text-slate-500 text-[10px] text-center py-4">No employees found (excluding superusers)</p>';
+    openModal(`<h3 class="text-sm font-black uppercase tracking-widest">${s.siteName||'Unnamed'}</h3>
+        <p class="text-[8px] text-slate-500 font-mono mt-1">${wsId}</p>
+        <div class="grid grid-cols-3 gap-3 mt-4">
+            <div class="p-3 rounded-xl bg-white/[.03] text-center"><p class="text-lg font-black">${teamEntries.length}</p><p class="text-[8px] text-slate-500 uppercase">Employees</p></div>
+            <div class="p-3 rounded-xl bg-white/[.03] text-center"><p class="text-lg font-black">${Object.keys(ings).length}</p><p class="text-[8px] text-slate-500 uppercase">Items</p></div>
+            <div class="p-3 rounded-xl bg-white/[.03] text-center"><p class="text-lg font-black">${s.vatRate||0}%</p><p class="text-[8px] text-slate-500 uppercase">Tax</p></div>
+        </div>
+        <div class="space-y-2 mt-4"><h4 class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Team Roster</h4>${teamHtml}</div>
+        <button onclick="deleteWorkspace('${wsId}')" class="btn-danger w-full mt-4"><i class="fa-solid fa-trash mr-2"></i>Delete Workspace</button>`);
+}
+
+function deleteWorkspace(wsId) {
+    const ws = allWorkspaces[wsId];
+    const name = ws?.data?.settings?.siteName || wsId;
+    
+    openModal(`
+        <div class="text-center space-y-4">
+            <div class="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-500/20">
+                <i class="fa-solid fa-triangle-exclamation text-2xl text-red-500"></i>
+            </div>
+            <h3 class="text-xl font-black uppercase tracking-widest text-white">Delete Workspace</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">
+                You are about to permanently delete <span class="text-white font-bold">${name}</span>.<br>
+                All workspace data, employees, and settings will be lost.
+            </p>
+            
+            <div class="bg-red-500/5 border border-red-500/10 p-4 rounded-xl space-y-2 mt-4">
+                <p class="text-[10px] font-black uppercase text-red-400 tracking-widest text-left ml-1">Safety Step</p>
+                <input type="text" id="confirm-delete-input" placeholder="Type DELETE to confirm" 
+                    class="w-full text-center text-xs py-3 bg-black/40 border-red-500/30 rounded-lg focus:border-red-500 transition-all outline-none uppercase font-black tracking-widest text-white">
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeModal()" class="flex-1 btn-ghost py-3 text-[10px] font-black uppercase">Cancel</button>
+                <button onclick="verifyAndDeleteWorkspace('${wsId}')" class="flex-1 btn-danger py-3 text-[10px] font-black uppercase shadow-lg shadow-red-500/10">Understood, Delete</button>
+            </div>
+        </div>
+    `);
+}
+
+async function verifyAndDeleteWorkspace(wsId) {
+    const input = document.getElementById('confirm-delete-input')?.value?.trim()?.toUpperCase();
+    if (input !== 'DELETE') {
+        showToast('Please type DELETE to confirm', 'error');
+        return;
+    }
+    await executeDeleteWorkspace(wsId);
+}
+
+async function executeDeleteWorkspace(wsId){
+    showSync("Destroying Workspace...");
+    
+    try {
+        const name = allWorkspaces[wsId]?.data?.settings?.siteName || wsId;
+        // 1. Clean up ALL user profiles
+        for(const [email, data] of Object.entries(allUsers)){
+            const workspaces = data.workspaces || {};
+            if(workspaces[wsId] && data.uid){
+                const otherWorkspaces = Object.keys(workspaces).filter(id => id !== wsId);
+                try {
+                    if(otherWorkspaces.length === 0){
+                        await fbDb.ref(`users/${data.uid}`).remove();
+                        console.log(`[Admin] Deleted user profile for ${email}`);
+                    } else {
+                        await fbDb.ref(`users/${data.uid}/profile/workspaces/${wsId}`).remove();
+                        console.log(`[Admin] Removed workspace ${wsId} from ${email}`);
+                    }
+                } catch(e) { console.warn(`[Admin] Failed user cleanup for ${email}`, e); }
+            }
+        }
+
+        // 1b. Specifically clean up Superuser Profiles
+        const authUids = [];
+        Object.values(ADMIN_PROFILES).forEach(p => { if(p?.uid) authUids.push(p.uid); });
+        
+        for (const uid of [...new Set(authUids)]) {
+            try { await fbDb.ref(`users/${uid}/profile/workspaces/${wsId}`).remove(); } catch(e) {}
+        }
+        
+        // 2. Clean up invitations
+        for (const [emailKey, inv] of Object.entries(allInvitations)) {
+            if (inv.workspaceId === wsId) {
+                try { await fbDb.ref(`invitations/${emailKey}`).remove(); } catch(e) {}
+            }
+        }
+
+        // 3. Remove from Registry
+        try { await fbDb.ref(`adminConfig/registry/${wsId}`).remove(); } catch(e) { console.warn("Registry cleanup failed", e); }
+
+        // 4. Remove the workspace node itself
+        await fbDb.ref(`workspaces/${wsId}`).remove();
+        logAuditAction('DELETE_WORKSPACE', wsId, { siteName: name });
+        
+        showToast('Workspace destroyed successfully', 'success');
+        closeModal();
+    } catch (err) {
+        console.error("[Admin] Workspace Destruction Failed:", err);
+        showToast("Destruction failed: " + err.message, "error");
+    } finally {
+        hideSync();
+        loadAllData();
+    }
+}
+
+// ─── Orphan Scanner ───
+async function scanOrphans(){
+    const res=document.getElementById('orphan-results');
+    res.innerHTML='<p class="text-blue-400 animate-pulse">Scanning...</p>';
+    let issues=[];
+    // Check for workspaces with no team members
+    for(const[wsId,ws] of Object.entries(allWorkspaces)){
+        const team=ws?.data?.team||{};
+        if(Object.keys(team).length===0)issues.push(`Workspace "${ws?.data?.settings?.siteName||wsId}" has no team members`);
+    }
+    // Check for empty invitations
+    for(const[key,inv] of Object.entries(allInvitations)){
+        if(!inv.workspaceId)issues.push(`Invitation ${key.replace(/_/g,'.')} has no workspace reference`);
+    }
+    if(!issues.length)res.innerHTML='<p class="text-emerald-400"><i class="fa-solid fa-check mr-1"></i> No orphaned data found</p>';
+    else res.innerHTML=issues.map(i=>`<p class="text-amber-400"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${i}</p>`).join('');
+}
+
+// ─── Data Repair Tool ───
+async function fixBrokenAccess(){
+    openModal(`
+        <div class="text-center space-y-4">
+            <div class="w-16 h-16 bg-amber-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-amber-500/20">
+                <i class="fa-solid fa-toolbox text-2xl text-amber-500"></i>
+            </div>
+            <h3 class="text-lg font-black uppercase tracking-widest text-white">Access Repair Tool</h3>
+            <p class="text-xs text-slate-400">
+                Wait! This will scan ALL users and forcefully sync their workspace team nodes. 
+                This operation is intensive. Proceed?
+            </p>
+            <div class="flex gap-3 pt-4">
+                <button onclick="closeModal()" class="flex-1 btn-ghost py-2 text-[10px] font-black uppercase">Cancel</button>
+                <button onclick="executeFixBrokenAccess()" class="flex-1 btn-primary py-2 text-[10px] font-black uppercase">Start Repair</button>
+            </div>
+        </div>
+    `);
+}
+
+async function executeFixBrokenAccess() {
+    closeModal();
+    const res=document.getElementById('orphan-results');
+    res.innerHTML='<p class="text-blue-400 animate-pulse">Running access repair...</p>';
+    
+    let fixedCount = 0;
+    try {
+        const usersSnap = await fbDb.ref('users').once('value');
+        const users = usersSnap.val() || {};
+        
+        for (const [uid, uData] of Object.entries(users)) {
+            const profile = uData.profile;
+            if (!profile || !profile.email) continue;
+            
+            const emailKey = profile.email.toLowerCase().replace(/\./g, '_');
+            const wss = profile.workspaces || {};
+            
+            if (Object.keys(wss).length === 0 && profile.workspaceId) {
+                wss[profile.workspaceId] = { role: profile.role || 'owner', siteName: profile.siteName || 'Workspace' };
+            }
+
+            for (const [wsId, wsInfo] of Object.entries(wss)) {
+                // Check if user is actually in the team node
+                const teamSnap = await fbDb.ref(`workspaces/${wsId}/data/team/${emailKey}`).once('value');
+                if (!teamSnap.exists()) {
+                    await fbDb.ref(`workspaces/${wsId}/data/team/${emailKey}`).set({
+                        email: profile.email.toLowerCase(),
+                        role: wsInfo.role || 'owner',
+                        uid: uid,
+                        name: profile.email.split('@')[0],
+                        surname: '',
+                        createdAt: new Date().toISOString(),
+                        adminRepaired: true
+                    });
+                    console.log(`[Admin] Repaired access for ${profile.email} in ${wsId}`);
+                    fixedCount++;
+                }
+            }
+        }
+        res.innerHTML=`<p class="text-emerald-400"><i class="fa-solid fa-check mr-1"></i> Successfully fixed ${fixedCount} broken access records.</p>`;
+        if (fixedCount > 0) loadAllData();
+    } catch(e) {
+        res.innerHTML=`<p class="text-red-400"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Error: ${e.message}</p>`;
+    }
+}
+
+// ─── Modal ───
+function openModal(html) {
+    const container = document.getElementById('modal-container');
+    container.innerHTML = `
+        <div class="relative w-full">
+            <div class="absolute -top-4 -right-4 z-[250]">
+                <button onclick="closeModal()" class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-800 border-2 border-white/10 text-slate-400 hover:text-white hover:bg-red-500/20 hover:border-red-500/30 transition-all shadow-2xl">
+                    <i class="fa-solid fa-times text-sm"></i>
+                </button>
+            </div>
+            ${html}
+        </div>
+    `;
+    const m = document.getElementById('modal-backdrop');
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+}
+function closeModal(){const m=document.getElementById('modal-backdrop');m.classList.add('hidden');m.classList.remove('flex')}
+
+async function runUidMigration() {
+    if (!confirm("Are you sure? This will perform a global scan and update of all workspace team nodes to use UIDs instead of email keys.")) return;
+    
+    const btn = document.getElementById('btn-migrate-uid');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i>Initializing...`;
+    
+    let totalMigrated = 0;
+    let workspacesScanned = 0;
+
+    try {
+        showSync("Building Migration Index...", "Fetching all user mappings...");
+        
+        // 1. Build a complete Email -> UID map from ALL users
+        const usersSnap = await fbDb.ref('users').once('value');
+        const allUsersRaw = usersSnap.val() || {};
+        const emailToUid = {};
+        
+        Object.entries(allUsersRaw).forEach(([uid, uData]) => {
+            const email = (uData.profile?.email || uData.profile?.userEmail || '').toLowerCase();
+            if (email) emailToUid[email] = uid;
+        });
+        
+        console.log(`[Migration] Index build complete. ${Object.keys(emailToUid).length} user mappings found.`);
+
+        // 2. Get ALL workspace IDs (from registry or root)
+        let wsIds = [];
+        const registrySnap = await fbDb.ref('adminConfig/registry').once('value');
+        const registry = registrySnap.val();
+        if (registry) {
+            wsIds = Object.keys(registry);
+        } else {
+            // Fallback to root scan (might be slow but comprehensive)
+            const wsRootSnap = await fbDb.ref('workspaces').once('value');
+            wsIds = Object.keys(wsRootSnap.val() || {});
+        }
+        
+        console.log(`[Migration] Starting migration across ${wsIds.length} workspaces...`);
+
+        // 3. Iterate and migrate
+        for (const wsId of wsIds) {
+            workspacesScanned++;
+            if (workspacesScanned % 5 === 0) {
+                showSync(`Migrating WS (${workspacesScanned}/${wsIds.length})...`, `Total migrated so far: ${totalMigrated}`);
+            }
+            
+            const teamRef = fbDb.ref(`workspaces/${wsId}/data/team`);
+            const teamSnap = await teamRef.once('value');
+            const team = teamSnap.val();
+            if (!team) {
+                console.warn(`[Migration] Workspace ${wsId} has no team node - skipping.`);
+                continue;
+            }
+
+            const updates = {};
+            let localMigrated = 0;
+
+            for (const [key, info] of Object.entries(team)) {
+                // If key contains underscores (legacy email keys) or exactly matches the email format
+                if (key.includes('_')) {
+                    const email = key.replace(/_/g, '.').toLowerCase();
+                    const uid = emailToUid[email];
+                    
+                    if (uid) {
+                        updates[uid] = { 
+                            ...info, 
+                            uid: uid, 
+                            email: email, 
+                            migratedAt: firebase.database.ServerValue.TIMESTAMP 
+                        };
+                        updates[key] = null; // Delete legacy key
+                        localMigrated++;
+                    } else {
+                        console.warn(`[Migration] Could not find UID for ${email} in workspace ${wsId}`);
+                    }
+                }
+            }
+
+            if (Object.keys(updates).length > 0) {
+                await teamRef.update(updates);
+                totalMigrated += localMigrated;
+                console.log(`[Migration] Workspace ${wsId}: Migrated ${localMigrated} users.`);
+            }
+        }
+        
+        showToast(`Migration Complete! ${totalMigrated} records updated across ${workspacesScanned} workspaces.`, "success");
+    } catch (e) {
+        console.error("Migration failed:", e);
+        showToast("Migration failed: " + e.message, "error");
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+        hideSync();
+        loadAllData();
+    }
+}
+
+// ─── Toast ───
+function copyText(text) {
+    if(navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => showToast("Copied to clipboard!", "success"));
+    } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "absolute";
+        ta.style.left = "-999999px";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+            document.execCommand('copy');
+            showToast("Copied to clipboard!", "success");
+        } catch (err) {
+            showToast("Failed to copy", "error");
+        }
+        ta.remove();
+    }
+}
+
+function showToast(msg, type="info"){
+    let t=document.getElementById('toast-el');
+    if(!t){t=document.createElement('div');t.id='toast-el';t.className='fixed bottom-6 right-6 z-[300] px-5 py-3 rounded-xl text-white font-bold text-xs shadow-2xl transition-all duration-300';document.body.appendChild(t)}
+    // Color by type
+    t.className = t.className.replace(/bg-\S+/g, '');
+    if(type === 'error') t.classList.add('bg-red-500');
+    else if(type === 'success') t.classList.add('bg-emerald-500');
+    else t.classList.add('bg-blue-500');
+    t.innerText=msg;t.style.opacity='1';t.style.transform='translateY(0)';
+    setTimeout(()=>{t.style.opacity='0';t.style.transform='translateY(10px)'},3000);
+}
+
+async function broadcastMessage(active) {
+    const text = document.getElementById('sys-msg-text')?.value || '';
+    if (active && !text) { showToast("Enter message text first", "error"); return; }
+    
+    // Confirmation step
+    const action = active ? 'broadcast this message to ALL active users' : 'clear the current system message';
+    openModal(`
+        <div class="text-center space-y-4">
+            <div class="w-16 h-16 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-blue-500/20">
+                <i class="fa-solid fa-bullhorn text-2xl text-blue-500"></i>
+            </div>
+            <h3 class="text-lg font-black uppercase tracking-widest text-white">Confirm ${active ? 'Broadcast' : 'Clear'}</h3>
+            <p class="text-xs text-slate-400">Are you sure you want to ${action}?</p>
+            ${active ? `<div class="p-3 bg-white/5 border border-white/10 rounded-xl text-left"><p class="text-xs text-white italic">"${text}"</p></div>` : ''}
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeModal()" class="flex-1 btn-ghost py-2 text-[10px] font-black uppercase">Cancel</button>
+                <button onclick="executeBroadcast(${active})" class="flex-1 btn-primary py-2 text-[10px] font-black uppercase">${active ? 'Broadcast Now' : 'Clear Message'}</button>
+            </div>
+        </div>
+    `);
+}
+
+async function executeBroadcast(active) {
+    closeModal();
+    const text = document.getElementById('sys-msg-text')?.value || '';
+    
+    showSync(active ? "Broadcasting..." : "Clearing...");
+    try {
+        await fbDb.ref('adminConfig/systemMessage').set({
+            text: text,
+            active: active,
+            timestamp: new Date().toISOString(),
+            sender: fbAuth.currentUser.email
+        });
+        showToast(active ? "Message Broadcasted!" : "Message Cleared", "success");
+        if (!active && document.getElementById('sys-msg-text')) document.getElementById('sys-msg-text').value = '';
+    } catch (e) {
+        showToast("Broadcast failed: " + e.message, "error");
+    } finally {
+        hideSync();
+    }
+}
+
+function getHeavyWorkspaces() {
+    const list = Object.entries(allWorkspaces).map(([id, ws]) => {
+        const team = Object.keys(ws.data?.team || {}).length;
+        const items = Object.keys(ws.data?.ingredients || {}).length;
+        const grvs = Object.keys(ws.data?.grvs || {}).length;
+        return { id, name: ws.data?.settings?.siteName || id, score: (team * 10) + (items * 1) + (grvs * 2), team, items };
+    });
+    return list.sort((a, b) => b.score - a.score).slice(0, 5);
+}
+
+// ─── Session Timer ───
+let sessionTimerInterval = null;
+let sessionStartTime = null;
+
+function startSessionTimer() {
+    sessionStartTime = Date.now();
+    if (sessionTimerInterval) clearInterval(sessionTimerInterval);
+    sessionTimerInterval = setInterval(() => {
+        const elapsed = Date.now() - sessionStartTime;
+        const mins = Math.floor(elapsed / 60000);
+        const secs = Math.floor((elapsed % 60000) / 1000);
+        const remaining = Math.max(0, inactivityTimeout - Math.floor((Date.now() - lastActivityTime) / 60000));
+        const el = document.getElementById('session-time-text');
+        if (el) {
+            el.innerText = `Session: ${mins}m ${secs.toString().padStart(2, '0')}s`;
+            // Warn when close to timeout
+            const timerDiv = document.getElementById('session-timer');
+            if (timerDiv) {
+                if (remaining <= 1) {
+                    timerDiv.classList.remove('text-slate-600');
+                    timerDiv.classList.add('text-red-400');
+                } else if (remaining <= 2) {
+                    timerDiv.classList.remove('text-slate-600', 'text-red-400');
+                    timerDiv.classList.add('text-amber-400');
+                } else {
+                    timerDiv.classList.remove('text-red-400', 'text-amber-400');
+                    timerDiv.classList.add('text-slate-600');
+                }
+            }
+        }
+    }, 1000);
+}
+
+function stopSessionTimer() {
+    if (sessionTimerInterval) clearInterval(sessionTimerInterval);
+    sessionTimerInterval = null;
+    const el = document.getElementById('session-time-text');
+    if (el) el.innerText = 'Session: --:--';
+}
+
+// ─── Real-time Signup Request Listener ───
+let signupReqListener = null;
+
+function startRealtimeListeners() {
+    stopRealtimeListeners();
+    signupReqListener = fbDb.ref('signupRequests').on('child_added', (snap) => {
+        const key = snap.key;
+        const data = snap.val();
+        // Only notify if this is genuinely new (not from initial load)
+        if (allSignupRequests[key]) return;
+        allSignupRequests[key] = data;
+        KCPStore.setState('signupRequests', { ...allSignupRequests });
+        showToast(`🔔 New site application from ${data.email || 'unknown'}`, "info");
+        renderInvitations();
+        renderDashboard();
+    });
+}
+
+function stopRealtimeListeners() {
+    if (signupReqListener) {
+        fbDb.ref('signupRequests').off('child_added', signupReqListener);
+        signupReqListener = null;
+    }
+}
+
+// ─── Export Users & Workspaces to Excel ───
+function exportUsersToExcel() {
+    const users = Object.entries(KCPStore.state.users)
+        .filter(([e]) => !Object.values(ADMIN_PROFILES).some(p => (typeof p === 'string' ? p : p.email).toLowerCase() === e.toLowerCase()));
+    
+    if (!users.length) { showToast("No users to export", "error"); return; }
+    
+    try {
+        const data = users.map(([email, u]) => ({
+            'Email': email,
+            'UID': u.uid || 'N/A',
+            'Workspaces': Object.values(u.workspaces || {}).map(w => w.siteName).join(', ') || 'None',
+            'Roles': [...new Set(Object.values(u.workspaces || {}).map(w => w.role))].join(', ') || 'None',
+            'Workspace Count': Object.keys(u.workspaces || {}).length
+        }));
+
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "KCP Users");
+        XLSX.writeFile(wb, `KCP_Users_${new Date().toISOString().replace(/[:.]/g, '-')}.xlsx`);
+        showToast(`Exported ${data.length} users to Excel`, "success");
+    } catch(e) { showToast("Export failed: " + e.message, "error"); }
+}
+
+function exportWorkspacesToExcel() {
+    const wsList = Object.entries(KCPStore.state.workspaces);
+    if (!wsList.length) { showToast("No workspaces to export", "error"); return; }
+    
+    try {
+        const data = wsList.map(([wsId, ws]) => {
+            const s = ws?.data?.settings || {};
+            const team = ws?.data?.team || {};
+            const ings = ws?.data?.ingredients || {};
+            return {
+                'Workspace ID': wsId,
+                'Site Name': s.siteName || 'Unnamed',
+                'Tax Rate': (s.vatRate || 0) + '%',
+                'Team Size': Object.keys(team).length,
+                'Items': Object.keys(ings).length,
+                'Created/Approved': s.approvedAt || 'Unknown',
+                'Approved By': s.approvedBy || 'Unknown'
+            };
+        });
+
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "KCP Workspaces");
+        XLSX.writeFile(wb, `KCP_Workspaces_${new Date().toISOString().replace(/[:.]/g, '-')}.xlsx`);
+        showToast(`Exported ${data.length} workspaces to Excel`, "success");
+    } catch(e) { showToast("Export failed: " + e.message, "error"); }
+}
+
+// ─── Audit Log Pagination ───
+let auditLogPage = 0;
+const AUDIT_LOGS_PER_PAGE = 50;
+
+function getPagedAuditLogs() {
+    const logs = window._filteredLogs || auditLogs;
+    const start = auditLogPage * AUDIT_LOGS_PER_PAGE;
+    const end = start + AUDIT_LOGS_PER_PAGE;
+    return {
+        items: logs.slice(start, end),
+        total: logs.length,
+        totalPages: Math.ceil(logs.length / AUDIT_LOGS_PER_PAGE),
+        currentPage: auditLogPage + 1
+    };
+}
+
+function changeAuditLogPage(delta) {
+    const paged = getPagedAuditLogs();
+    const newPage = auditLogPage + delta;
+    if (newPage >= 0 && newPage < paged.totalPages) {
+        auditLogPage = newPage;
+        renderAuditLogs();
+    }
+}
+
+function renderDataSources(){
+    const el=document.getElementById('data-sources');
+    if(!el)return;
+    const wsIds=Object.keys(allWorkspaces);
+    let html=`<div class="space-y-1">
+        <p><i class="fa-solid fa-check text-emerald-400 mr-1"></i> ${wsIds.length} workspace(s) loaded</p>
+        <p><i class="fa-solid fa-check text-emerald-400 mr-1"></i> ${Object.keys(allUsers).length} user(s) discovered</p>
+        <p><i class="fa-solid fa-check text-emerald-400 mr-1"></i> ${Object.keys(allInvitations).length} invitation(s) found</p>
+    </div>
+    <div class="mt-2 border-t border-white/5 pt-2 max-h-40 overflow-y-auto">`;
+    wsIds.sort().forEach(id=>{
+        const name=allWorkspaces[id]?.data?.settings?.siteName||id;
+        html+=`<p class="text-[9px] text-slate-500 truncate">→ ${name} <span class="opacity-40 italic">(${id})</span></p>`;
+    });
+    html+='</div>';
+    el.innerHTML=html;
+}
+</script>
+</body>
+</html>
